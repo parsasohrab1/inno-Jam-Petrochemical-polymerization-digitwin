@@ -1,0 +1,106 @@
+:root {
+  --bg: #0b1220;
+  --panel: #131c2e;
+  --panel-2: #1b2740;
+  --line: #26324c;
+  --text: #e7ecf5;
+  --muted: #93a1bd;
+  --accent: #4da3ff;
+  --good: #3ddc97;
+  --warn: #ffb54d;
+  --crit: #ff5d6c;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+}
+
+.app { max-width: 1400px; margin: 0 auto; padding: 16px; }
+
+header.top {
+  display: flex; align-items: center; gap: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+}
+header.top h1 { font-size: 18px; margin: 0; font-weight: 650; }
+header.top .sub { color: var(--muted); font-size: 12px; }
+header.top .spacer { flex: 1; }
+
+.pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--panel-2); border: 1px solid var(--line);
+}
+.pill.good { color: var(--good); }
+.pill.warn { color: var(--warn); }
+.pill.crit { color: var(--crit); background: rgba(255,93,108,.12); }
+.pill.locked { color: var(--muted); }
+
+select, input, button {
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit;
+}
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: #04121f; border-color: transparent; font-weight: 650; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px; min-width: 0;
+}
+.card h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.col-3 { grid-column: span 3; }
+.col-4 { grid-column: span 4; }
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-7 { grid-column: span 7; }
+.col-8 { grid-column: span 8; }
+.col-12 { grid-column: span 12; }
+@media (max-width: 1000px) { .grid > * { grid-column: span 12 !important; } }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.kpi { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.kpi .label { color: var(--muted); font-size: 11px; }
+.kpi .value { font-size: 20px; font-weight: 680; margin-top: 2px; }
+.kpi .unit { color: var(--muted); font-size: 11px; font-weight: 400; }
+.kpi .spec { font-size: 11px; margin-top: 3px; }
+.kpi .spec.in { color: var(--good); }
+.kpi .spec.out { color: var(--warn); }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.slider-row { display: grid; grid-template-columns: 130px 1fr 74px; gap: 10px; align-items: center; margin: 8px 0; }
+.slider-row .name { font-size: 12px; color: var(--muted); }
+.slider-row output { font-variant-numeric: tabular-nums; text-align: right; }
+input[type="range"] { width: 100%; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.feed { max-height: 240px; overflow-y: auto; }
+.feed .item { padding: 8px; border-radius: 8px; margin-bottom: 6px; background: var(--panel-2); border-left: 3px solid var(--line); }
+.feed .item.warning { border-left-color: var(--warn); }
+.feed .item.critical { border-left-color: var(--crit); }
+.feed .item .when { color: var(--muted); font-size: 11px; }
+
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; }
+.err { color: var(--crit); font-size: 12px; }
+.ok { color: var(--good); }
+
+.locked-box { text-align: center; padding: 22px; color: var(--muted); }
+.locked-box .lock { font-size: 26px; }
+
+.pid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.pid .node { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+.pid .node .t { color: var(--muted); font-size: 11px; }
+.pid .node .v { font-size: 16px; font-weight: 650; }

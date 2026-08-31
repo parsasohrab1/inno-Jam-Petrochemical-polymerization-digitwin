@@ -1,4 +1,20 @@
 # inno-Jam-Petrochemical-polymerization-digitwin
+
+> 🏭 **این مخزن اکنون علاوه بر SRS، یک پیاده‌سازی مرجع کارا نیز دارد.**
+> راهنمای اجرا و ساخت: [`PROJECT.md`](PROJECT.md) · معماری: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+>
+> - `backend/` — سرویس FastAPI: مدل مکانیستیک واکنش پلیمریزاسیون (ODE)، حسگرهای مجازی PLS،
+>   مدل هیبریدی (تصحیح باقیمانده)، بهینه‌سازی نقاط تنظیم (SLSQP)، تشخیص ناهنجاری (Isolation Forest)،
+>   شبیه‌ساز داده DCS و حلقهٔ بلادرنگ دوقلو، WebSocket.
+> - `frontend/` — داشبورد React (روندها، KPI، توزیع وزن مولکولی، سناریوسازی، بهینه‌سازی).
+> - `backend/app/proprietary/` — ماژول **محرمانه / ثبت اختراع** (افشای اختراع `JAM-DT-001`):
+>   بهینه‌سازی مسیر گذار گرید با کمینه‌سازی محصول خارج از مشخصات و دیسپچ مشروط به بازهٔ اطمینان.
+>   این ماژول به صورت **رمزنگاری‌شده (AES-256-GCM)** ذخیره شده و تنها با کلید `DT_IPVAULT_KEY`
+>   برای افراد مجاز قابل بارگذاری است. جزئیات: [`docs/SECURITY_IP_ZONE.md`](docs/SECURITY_IP_ZONE.md)
+>   · پیشینهٔ ثبت اختراع: [`docs/PATENT_LANDSCAPE.md`](docs/PATENT_LANDSCAPE.md)
+
+---
+
 # سند نیازمندی‌های نرم‌افزار (SRS)  
 ## پلتفرم جامع دوقلوی دیجیتال فرآیند (Process Digital Twin)  
 ### شرکت پتروشیمی جم

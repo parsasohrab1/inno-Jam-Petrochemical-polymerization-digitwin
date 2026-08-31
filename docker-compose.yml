@@ -1,0 +1,32 @@
+# Process Digital Twin - local / demo stack.
+# Production would add TimescaleDB, Kafka, an OPC UA gateway and Keycloak; this
+# compose file runs the twin + dashboard self-contained (SQLite, in-proc sim).
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      DT_ENVIRONMENT: docker
+      DT_SIMULATOR_ENABLED: "true"
+      # Protected IP zone (JAM-DT-001): supply the key to enable the
+      # grade-transition optimizer. Leave unset to run with it disabled.
+      DT_IPVAULT_KEY: ${DT_IPVAULT_KEY:-}
+      DT_DATABASE_URL: sqlite:////app/data/dt.db
+    volumes:
+      - dt_data:/app/data
+      - dt_artifacts:/app/artifacts
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  dt_data:
+  dt_artifacts:
