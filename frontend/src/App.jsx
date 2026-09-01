@@ -13,10 +13,17 @@ import {
   Dashboard, Machinery, Monitoring, ProcessData, QualityPrediction, Sensors,
 } from "./views/monitoring.jsx";
 import { DataCatalog, Integrations } from "./views/system.jsx";
+import { GradeCatalog, QualityOptimization } from "./views/quality.jsx";
 
 const TREND_LEN = 120;
 
 const NAV = [
+  {
+    group: "کیفیت پلیمر", items: [
+      ["qualityopt", "بهینه‌سازی کیفیت", "◆"],
+      ["gradecatalog", "کاتالوگ گریدها", "≡"],
+    ],
+  },
   {
     group: "پایش", items: [
       ["dashboard", "داشبورد", "▤"],
@@ -57,7 +64,7 @@ export default function App() {
   const [units, setUnits] = useState([]);
   const [unit, setUnit] = useState(null);
   const [meta, setMeta] = useState(null);
-  const [view, setView] = useState("dashboard");
+  const [view, setView] = useState("qualityopt");
   const [health, setHealth] = useState(null);
   const [notifCount, setNotifCount] = useState(0);
   const [alertBump, setAlertBump] = useState(0);
@@ -148,6 +155,8 @@ export default function App() {
           </select>
         </div>
 
+        {view === "qualityopt" && <QualityOptimization {...props} />}
+        {view === "gradecatalog" && <GradeCatalog {...props} />}
         {view === "dashboard" && <Dashboard {...props} />}
         {view === "monitoring" && <Monitoring {...props} />}
         {view === "process" && <ProcessData {...props} />}

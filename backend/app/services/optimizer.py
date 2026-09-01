@@ -119,51 +119,66 @@ def optimize_setpoints(
             sp[k] = float(v)
         return sp
 
-    def objective(x: np.ndarray) -> float:
+    def _quality(x: np.ndarray, fast: bool = True):
         sp = unpack(x)
-        state, q = steady_state(unit, sp, fast=True)
-        qd = q.as_dict()
+        state, q = steady_state(unit, sp, fast=fast)
+        return sp, state, q.as_dict()
+
+    def objective(x: np.ndarray, fast: bool = True) -> float:
+        sp, state, qd = _quality(x, fast)
         j_mi = ((qd["mi"] - grade.target_mi) / grade.mi_tol) ** 2
         j_rho = ((qd["density"] - grade.target_density) / grade.density_tol) ** 2
         j_move = float(np.sum(((x - u0) / span) ** 2))
         j_econ = economic_margin(unit, sp, qd) / econ_scale
-        return w["mi"] * j_mi + w["rho"] * j_rho + w["move"] * j_move - w["econ"] * j_econ
-
-    def cooling_constraint(x: np.ndarray) -> float:
-        sp = unpack(x)
-        state, _ = steady_state(unit, sp, fast=True)
-        return _coolable(unit, sp, state.M)
+        penalty = 0.0 if _coolable(unit, sp, state.M) >= 0 else 50.0
+        return (w["mi"] * j_mi + w["rho"] * j_rho + w["move"] * j_move
+                - w["econ"] * j_econ + penalty)
 
     bounds = list(zip(lo, hi, strict=False))
-    constraints = [{"type": "ineq", "fun": cooling_constraint}]
-    best_x, best_f, best_iter, best_method = u0.copy(), objective(u0), 0, "baseline"
 
+    # 1) noise-robust global search: Latin-ish random sample (fast ODE)
     rng = np.random.default_rng(2024)
-    starts = [u0] + [rng.uniform(lo, hi) for _ in range(max(multistart - 1, 0))]
-    for i, x_start in enumerate(starts):
+    n_random = max(60, 40 * multistart)
+    cand = np.vstack([u0, rng.uniform(lo, hi, size=(n_random, len(free_keys)))])
+    fvals = np.array([objective(x) for x in cand])
+    order = np.argsort(fvals)
+    best_x, best_f = cand[order[0]].copy(), float(fvals[order[0]])
+    best_method = "random-search"
+
+    # 2) gradient-free local polish from the top starts (Nelder-Mead tolerates
+    #    the loose-tolerance ODE noise that breaks SLSQP finite differences)
+    for j, idx in enumerate(order[: max(multistart, 2)]):
         try:
-            res = minimize(objective, x_start, method="SLSQP", bounds=bounds,
-                           constraints=constraints,
-                           options={"maxiter": maxiter, "ftol": 1e-6})
+            res = minimize(objective, cand[idx], method="Nelder-Mead", bounds=bounds,
+                           options={"maxiter": maxiter, "xatol": 1e-4, "fatol": 1e-5})
         except Exception:  # pragma: no cover - solver guard
             continue
         if res.fun < best_f:
             best_x, best_f = res.x, float(res.fun)
-            best_iter = int(res.nit)
-            best_method = "SLSQP" if i == 0 else f"SLSQP+multistart[{i}]"
+            best_method = f"Nelder-Mead[{j}]"
 
-    opt_sp = unpack(best_x)
+    # 3) one accurate-ODE refinement of the winner
+    try:
+        res = minimize(lambda x: objective(x, fast=False), best_x, method="Nelder-Mead",
+                       bounds=bounds, options={"maxiter": 40, "xatol": 1e-4, "fatol": 1e-6})
+        if res.fun < objective(best_x, fast=False):
+            best_x, best_f, best_method = res.x, float(res.fun), best_method + "+refine"
+    except Exception:  # pragma: no cover
+        pass
+
+    best_iter = n_random
+    opt_sp = unpack(np.clip(best_x, lo, hi))
     _, opt_q = steady_state(unit, opt_sp)
     opt_q_d = opt_q.as_dict()
     opt_margin = economic_margin(unit, opt_sp, opt_q_d)
 
-    within_spec = (
+    within_spec = bool(
         abs(opt_q_d["mi"] - grade.target_mi) <= grade.mi_tol
         and abs(opt_q_d["density"] - grade.target_density) <= grade.density_tol
     )
     return OptimizationResult(
         unit=unit.key, grade=grade.key,
-        success=best_method != "baseline",
+        success=bool(best_f <= float(objective(u0)) + 1e-9),
         iterations=best_iter, method=best_method,
         setpoints={k: opt_sp[k] for k in [mv.key for mv in mvs]},
         baseline_setpoints={k: base[k] for k in [mv.key for mv in mvs]},

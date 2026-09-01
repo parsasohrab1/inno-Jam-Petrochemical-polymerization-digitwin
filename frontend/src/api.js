@@ -47,6 +47,16 @@ export const api = {
   transitionOptimize: (unit, to_grade, from_grade, window_min, apply = false) =>
     post("/transition/optimize", { unit, to_grade, from_grade, window_min, apply }),
 
+  // --- quality optimisation ------------------------------------
+  grades: (q = "") => j(`/grades${q}`),
+  gradeSheet: (k) => j(`/grades/${encodeURIComponent(k)}`),
+  qualityWorkspace: (u, grade) => j(`/units/${u}/quality/workspace${grade ? `?grade=${grade}` : ""}`),
+  qualityCompliance: (u, grade) => j(`/units/${u}/quality/compliance${grade ? `?grade=${grade}` : ""}`),
+  qualityCapability: (u, grade) => j(`/units/${u}/quality/capability${grade ? `?grade=${grade}` : ""}`),
+  qualityGiveaway: (u, grade) => j(`/units/${u}/quality/giveaway${grade ? `?grade=${grade}` : ""}`),
+  qualityOptimize: (u, grade, apply = false) => post(`/units/${u}/quality/optimize`, { grade, apply }),
+  setQualityGrade: (u, grade) => j(`/units/${u}/quality/grade/${grade}`, { method: "PUT" }),
+
   // --- monitoring: sensors / equipment / energy / quality --------
   sensors: (u) => j(`/units/${u}/sensors`),
   allSensors: () => j("/sensors"),

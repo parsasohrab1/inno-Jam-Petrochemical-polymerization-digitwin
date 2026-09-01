@@ -200,16 +200,43 @@ class ProductEconomics:
     export_share: float
 
 
-PRODUCT_ECONOMICS: list[ProductEconomics] = [
-    ProductEconomics("PP-1", "HP550J", 1180, 0.06, 720, 0.35),
-    ProductEconomics("PP-1", "RP340", 1260, 0.08, 760, 0.30),
-    ProductEconomics("PP-1", "EP440L", 1340, 0.10, 800, 0.25),
-    ProductEconomics("HDPE-1", "BL3", 1150, 0.05, 690, 0.45),
-    ProductEconomics("HDPE-1", "PE100", 1390, 0.12, 770, 0.55),
-    ProductEconomics("HDPE-1", "HF5110", 1220, 0.07, 720, 0.40),
-    ProductEconomics("LLDPE-1", "FT5230", 1210, 0.06, 710, 0.30),
-    ProductEconomics("LLDPE-1", "MDPE-R", 1180, 0.05, 700, 0.20),
-]
+# premium (over the unit base price) and export tilt by grade family keyword
+_FAMILY_ECON = {
+    # keyword in grade label : (extra_usd_t, premium_pct, export_share)
+    "لوله": (210, 0.12, 0.55), "PE100": (240, 0.13, 0.6), "گاز": (170, 0.10, 0.45),
+    "کامپاند": (150, 0.09, 0.4),
+    "متالوسن": (280, 0.11, 0.5), "استرچ": (120, 0.08, 0.45), "کشسان": (110, 0.08, 0.4),
+    "ضربه‌ای": (160, 0.10, 0.30), "خودرو": (200, 0.11, 0.25),
+    "دورانی": (90, 0.06, 0.25), "رافیا": (40, 0.05, 0.35), "الیاف": (70, 0.06, 0.4),
+    "BOPP": (110, 0.08, 0.4), "فیلم": (70, 0.06, 0.4),
+    "بادی": (50, 0.05, 0.4), "تزریق": (80, 0.07, 0.3),
+    "لمینیت": (90, 0.07, 0.45), "سنگین": (60, 0.06, 0.35),
+}
+_UNIT_BASE = {"PP-1": 1180.0, "HDPE-1": 1160.0, "LLDPE-1": 1190.0}
+_UNIT_VARCOST = {"PP-1": 720.0, "HDPE-1": 690.0, "LLDPE-1": 705.0}
+
+
+def _build_economics() -> list[ProductEconomics]:
+    from app.plant import UNITS
+    out: list[ProductEconomics] = []
+    for uk, unit in UNITS.items():
+        for g in unit.grades:
+            extra, prem, exp = 40.0, 0.05, 0.30
+            for kw, (e, p, x) in _FAMILY_ECON.items():
+                if kw in g.label or kw == g.key:
+                    extra, prem, exp = e, p, x
+                    break
+            out.append(ProductEconomics(
+                unit_key=uk, grade_key=g.key,
+                base_price_usd_t=round(_UNIT_BASE[uk] + extra, 0),
+                premium_pct=prem,
+                variable_cost_usd_t=round(_UNIT_VARCOST[uk] + extra * 0.45, 0),
+                export_share=exp,
+            ))
+    return out
+
+
+PRODUCT_ECONOMICS: list[ProductEconomics] = _build_economics()
 ECON_BY_GRADE = {(p.unit_key, p.grade_key): p for p in PRODUCT_ECONOMICS}
 
 FEEDSTOCKS = {
