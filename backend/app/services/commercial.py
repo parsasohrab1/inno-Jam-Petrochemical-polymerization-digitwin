@@ -71,15 +71,19 @@ class CommercialService:
             m = market.margin_for(wh.unit_key, grade)
             margin_txt = f"حاشیه سود جاری {m.get('margin_usd_t', 0):.0f} دلار بر تن" if m else ""
             if inv["fill_pct"] > 90 or inv["days_of_cover"] > wh.target_days * 1.6:
+                too_full = inv["fill_pct"] > 90
                 recs.append({
                     "warehouse": wh.key, "unit": wh.unit_key, "action": "release",
                     "action_fa": "تخلیه انبار / تسریع فروش",
                     "severity": "high" if inv["fill_pct"] > 92 else "medium",
                     "quantity_t": round(wh.stock_t - wh.target_days * inv["daily_sales_t"], 0),
                     "rationale_fa": (
-                        f"انبار {inv['fill_pct']:.0f}٪ پر است و پوشش موجودی "
-                        f"{inv['days_of_cover']:.0f} روز (هدف {wh.target_days}). "
-                        f"ریسک توقف تولید. {margin_txt}."),
+                        (f"انبار {inv['fill_pct']:.0f}٪ پر است و ظرفیت خالی محدود؛ "
+                         "ریسک توقف تولید به دلیل نبود فضای انبار. "
+                         if too_full else
+                         f"پوشش موجودی {inv['days_of_cover']:.0f} روز در برابر هدف "
+                         f"{wh.target_days} روز؛ سرمایه در گردش راکد و ریسک افت کیفیت انبارش. ")
+                        + f"نرخ تولید ({inv['inbound_tph']:.1f} t/h) بیش از نرخ فروش است. {margin_txt}."),
                 })
             elif inv["days_of_cover"] < wh.target_days * 0.7:
                 recs.append({

@@ -139,10 +139,15 @@ def _rhs(t: float, y: np.ndarray, p: ReactorParams, canon: dict, jacket_temp_c: 
 
 
 def steady_state(unit: Unit, setpoints: dict[str, float],
-                 jacket_temp_c: float | None = None) -> tuple[ReactorState, QualityResult]:
-    """Integrate to (approximate) steady state from the nominal initial guess."""
+                 jacket_temp_c: float | None = None,
+                 fast: bool = False) -> tuple[ReactorState, QualityResult]:
+    """Integrate to (approximate) steady state from the nominal initial guess.
+
+    ``fast=True`` loosens the ODE tolerances (~3x quicker, same result to 4 s.f.)
+    and is used inside the optimisers where thousands of evaluations are needed.
+    """
     state, quality, _ = simulate(unit, setpoints, horizon_min=180,
-                                 jacket_temp_c=jacket_temp_c, n_points=2)
+                                 jacket_temp_c=jacket_temp_c, n_points=2, fast=fast)
     return state, quality
 
 

@@ -175,8 +175,9 @@ export default function App() {
         {view === "data" && <DataCatalog {...props} />}
 
         <footer className="small muted" style={{ marginTop: 24, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-          مستندات OpenAPI در <a href="/docs" target="_blank" rel="noreferrer">/docs</a> ·
-          ماژول بهینه‌ساز گذار گرید JAM-DT-001 به‌صورت راز تجاری مهر و موم شده است.
+          پلتفرم دوقلوی دیجیتال پتروشیمی جم · همه قابلیت‌ها از طریق داشبورد و
+          مستندات باز <a href="/docs" target="_blank" rel="noreferrer">OpenAPI /docs</a> در دسترس‌اند.
+          تنها ماژول بهینه‌ساز گذار گرید (JAM-DT-001) به‌صورت اختیاری و جداگانه ارائه می‌شود.
         </footer>
       </main>
     </div>

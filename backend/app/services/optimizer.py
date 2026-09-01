@@ -94,6 +94,7 @@ def optimize_setpoints(
     weights: dict[str, float] | None = None,
     frozen: dict[str, float] | None = None,
     multistart: int = 6,
+    maxiter: int = 120,
 ) -> OptimizationResult:
     mvs = unit.manipulated
     base = {**unit.default_setpoints(), **(baseline_setpoints or {})}
@@ -120,7 +121,7 @@ def optimize_setpoints(
 
     def objective(x: np.ndarray) -> float:
         sp = unpack(x)
-        state, q = steady_state(unit, sp)
+        state, q = steady_state(unit, sp, fast=True)
         qd = q.as_dict()
         j_mi = ((qd["mi"] - grade.target_mi) / grade.mi_tol) ** 2
         j_rho = ((qd["density"] - grade.target_density) / grade.density_tol) ** 2
@@ -130,7 +131,7 @@ def optimize_setpoints(
 
     def cooling_constraint(x: np.ndarray) -> float:
         sp = unpack(x)
-        state, _ = steady_state(unit, sp)
+        state, _ = steady_state(unit, sp, fast=True)
         return _coolable(unit, sp, state.M)
 
     bounds = list(zip(lo, hi, strict=False))
@@ -143,7 +144,7 @@ def optimize_setpoints(
         try:
             res = minimize(objective, x_start, method="SLSQP", bounds=bounds,
                            constraints=constraints,
-                           options={"maxiter": 120, "ftol": 1e-7})
+                           options={"maxiter": maxiter, "ftol": 1e-6})
         except Exception:  # pragma: no cover - solver guard
             continue
         if res.fun < best_f:

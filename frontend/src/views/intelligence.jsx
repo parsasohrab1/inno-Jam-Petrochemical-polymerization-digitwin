@@ -6,7 +6,7 @@ import { usePoll } from "../lib/hooks.js";
 
 /* ------------------------------------------------------------------ RTO */
 export function RealtimeOptimization({ unit }) {
-  const { data, reload } = usePoll(() => api.rto(unit), [unit], 12000);
+  const { data, reload } = usePoll(() => api.rto(unit), [unit], 25000);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   if (!data) return <div className="muted">در حال بارگذاری…</div>;
@@ -73,7 +73,7 @@ export function MultiObjective({ unit }) {
 
   const run = async (apply = false) => {
     setBusy(true);
-    try { setRes(await api.multiObjective(unit, w, 700, apply)); }
+    try { setRes(await api.multiObjective(unit, w, 280, apply)); }
     catch (e) { setRes({ error: e.message }); }
     setBusy(false);
   };
@@ -222,7 +222,7 @@ export function Simulator({ unit, meta }) {
 /* ------------------------------------------------------------------ Advisor */
 const CAT_FA = { quality: "کیفیت", process: "فرآیند", energy: "انرژی", market: "بازار" };
 export function Advisor({ unit }) {
-  const { data, reload } = usePoll(() => api.advisor(unit), [unit], 10000);
+  const { data, reload } = usePoll(() => api.advisor(unit), [unit], 20000);
   const [busy, setBusy] = useState(null);
   if (!data) return <div className="muted">در حال بارگذاری…</div>;
 

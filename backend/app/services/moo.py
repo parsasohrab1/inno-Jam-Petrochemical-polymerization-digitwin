@@ -90,7 +90,7 @@ def optimize(
     for x in samples:
         sp = {k: float(v) for k, v in zip(keys, x, strict=False)}
         try:
-            state, q = steady_state(unit, sp)
+            state, q = steady_state(unit, sp, fast=True)
         except Exception:
             continue
         if not _coolable(unit, sp, state.M):

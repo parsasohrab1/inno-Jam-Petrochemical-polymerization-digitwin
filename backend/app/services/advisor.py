@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from app.plant import UNITS
 from app.services import live_metrics
+from app.services._cache import cached
 from app.services.digital_twin import engine
 from app.services.optimizer import optimize_setpoints
 
@@ -18,7 +19,19 @@ def _fa_dir(delta: float) -> str:
     return "افزایش" if delta > 0 else "کاهش"
 
 
+def cheap_setpoint_opt(unit, grade, setpoints: dict):
+    """Fast (2-start) setpoint optimum, memoised ~25 s — used by the advisor,
+    the RTO overview and the monitoring rollup so they stay interactive."""
+    key = f"opt:{unit.key}:{grade.key}:" + ":".join(f"{k}={round(v, 4)}" for k, v in sorted(setpoints.items()))
+    return cached(key, 25.0, lambda: optimize_setpoints(
+        unit, grade, baseline_setpoints=setpoints, multistart=2, maxiter=50))
+
+
 def recommendations(unit_key: str) -> dict:
+    return cached(f"advisor:{unit_key}", 15.0, lambda: _recommendations(unit_key))
+
+
+def _recommendations(unit_key: str) -> dict:
     twin = engine.get(unit_key)
     unit = UNITS[unit_key]
     snap = twin.snapshot
@@ -30,7 +43,7 @@ def recommendations(unit_key: str) -> dict:
     recs: list[dict] = []
 
     # 1) quality correction via the setpoint optimiser
-    opt = optimize_setpoints(unit, grade, baseline_setpoints=twin.setpoints)
+    opt = cheap_setpoint_opt(unit, grade, twin.setpoints)
     moves = []
     for mv in unit.manipulated:
         cur = twin.setpoints.get(mv.key, mv.default)

@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from app.db import record_audit
 from app.plant import UNITS
 from app.services import advisor, live_metrics
+from app.services._cache import cached
+from app.services.advisor import cheap_setpoint_opt
 from app.services.digital_twin import engine
 from app.services.moo import optimize as moo_optimize
 from app.services.optimizer import optimize_setpoints
@@ -57,7 +59,11 @@ def monitoring(unit: str) -> dict:
         "sensor_health": counts,
         "anomaly": snap.get("anomaly", {}),
         "quality_index": qi,
-        "recommendation_count": len(advisor.recommendations(unit)["recommendations"]),
+        "recommendation_count": (
+            counts["red"] + counts["orange"]
+            + (1 if snap.get("anomaly", {}).get("severity") in ("warning", "critical") else 0)
+            + (1 if energy["saving"]["pct"] < -3 else 0)
+        ),
         "guidance_fa": [
             "پایش پیوسته وضعیت سه‌رنگ سنسورها و شاخص کیفیت لحظه‌ای",
             "بررسی روند ۳۰ دقیقه‌ای پیش‌بینی کیفیت پیش از هر تغییر عملیاتی",
@@ -74,7 +80,7 @@ def rto_overview(unit: str) -> dict:
     twin = _twin_or_404(unit)
     unit_obj = UNITS[unit]
     grade = unit_obj.grades_by_key[twin.active_grade]
-    opt = optimize_setpoints(unit_obj, grade, baseline_setpoints=twin.setpoints)
+    opt = cheap_setpoint_opt(unit_obj, grade, twin.setpoints)
     moves = []
     for mv in unit_obj.manipulated:
         cur = twin.setpoints.get(mv.key, mv.default)
@@ -111,7 +117,7 @@ class MooRequest(BaseModel):
     unit: str
     grade: str | None = None
     weights: dict[str, float] | None = None
-    n_samples: int = Field(600, ge=100, le=2000)
+    n_samples: int = Field(280, ge=100, le=600)
     apply: bool = False
 
 
@@ -123,8 +129,11 @@ def multiobjective(req: MooRequest) -> dict:
     if grade_key not in unit_obj.grades_by_key:
         raise HTTPException(422, f"Unknown grade '{grade_key}'")
     grade = unit_obj.grades_by_key[grade_key]
-    result = moo_optimize(unit_obj, grade, twin.setpoints, weights=req.weights,
-                          n_samples=req.n_samples)
+    wkey = ":".join(f"{k}={v}" for k, v in sorted((req.weights or {}).items()))
+    result = cached(
+        f"moo:{req.unit}:{grade_key}:{req.n_samples}:{wkey}", 20.0,
+        lambda: moo_optimize(unit_obj, grade, twin.setpoints, weights=req.weights,
+                             n_samples=req.n_samples))
     if req.apply and "knee" in result:
         twin.set_setpoints(result["knee"]["setpoints"])
         record_audit("operator", "moo_apply",

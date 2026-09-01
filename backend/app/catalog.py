@@ -236,9 +236,9 @@ class Warehouse:
 
 
 WAREHOUSES: list[Warehouse] = [
-    Warehouse("WH-PP", "انبار پلی‌پروپیلن", "PP-1", 12_000, 6_400, 12),
-    Warehouse("WH-HDPE", "انبار HDPE", "HDPE-1", 15_000, 11_800, 12),
-    Warehouse("WH-LLDPE", "انبار LLDPE", "LLDPE-1", 10_000, 3_100, 10),
+    Warehouse("WH-PP", "انبار پلی‌پروپیلن", "PP-1", 12_000, 8_900, 12),
+    Warehouse("WH-HDPE", "انبار HDPE", "HDPE-1", 15_000, 4_200, 12),
+    Warehouse("WH-LLDPE", "انبار LLDPE", "LLDPE-1", 10_000, 1_500, 10),
 ]
 WAREHOUSE_BY_UNIT = {w.unit_key: w for w in WAREHOUSES}
 
@@ -262,15 +262,15 @@ class Customer:
 
 CUSTOMERS: list[Customer] = [
     Customer("C-001", "صنایع بسته‌بندی البرز", "domestic", "active", "ایران",
-             ["HP550J", "RP340"], 900, "A", 0.4, "قرارداد سالانه، پرداخت نقدی"),
+             ["HP550J", "RP340"], 2400, "A", 0.4, "قرارداد سالانه، پرداخت نقدی"),
     Customer("C-002", "لوله و اتصالات سپاهان", "domestic", "active", "ایران",
-             ["PE100"], 1400, "A", 0.3, "گرید لوله، تقاضای پایدار"),
+             ["PE100"], 1600, "A", 0.3, "گرید لوله، تقاضای پایدار"),
     Customer("C-003", "پلیمر خاورمیانه", "domestic", "active", "ایران",
-             ["BL3", "HF5110"], 700, "B", 0.6, ""),
+             ["BL3", "HF5110"], 900, "B", 0.6, ""),
     Customer("C-101", "Anadolu Ambalaj", "export", "active", "ترکیه",
-             ["FT5230", "HF5110"], 1100, "A", 0.5, "صادرات دریایی از بندر عباس"),
+             ["FT5230"], 2900, "A", 0.5, "صادرات دریایی از بندر عباس"),
     Customer("C-102", "Gulf Plastics FZC", "export", "active", "امارات",
-             ["HP550J", "BL3"], 1600, "A", 0.45, "خریدار حجمی، LC مدت‌دار"),
+             ["HP550J", "BL3"], 2800, "A", 0.45, "خریدار حجمی، LC مدت‌دار"),
     Customer("C-201", "Deccan Polymers", "export", "prospect", "هند",
              ["PE100", "MDPE-R"], 2000, "B", 0.7, "مذاکره اولیه، حساس به قیمت"),
     Customer("C-202", "شرکت پخش پلاست عراق", "export", "prospect", "عراق",
