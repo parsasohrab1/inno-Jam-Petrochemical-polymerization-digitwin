@@ -59,7 +59,46 @@ prediction-interval-gated automatic APC dispatch* — is the core claim directio
 - "Model confidence / trust region" gating in APC (some vendor patents exist for
   gain-uncertainty handling in MPC).
 
-## 5. Recommended next steps before filing
+## 4a. Second disclosure — JAM-DT-002 (energy-economic multi-objective RTO)
+
+Scan keywords: *multi-objective real-time optimization polymerization, energy
+intensity attribution process control, utility cost soft sensor, Pareto set-point
+selection reactor, economic MPC utilities polyolefin, alarm classification role
+routing.*
+
+Crowded art:
+
+| Area | Representative prior art |
+|------|--------------------------|
+| Economic MPC / RTO with an energy cost term | AspenTech GDOT, Honeywell Profit Optimizer, large economic-MPC literature |
+| Multi-objective / Pareto optimisation of chemical processes | Extensive academic work (NSGA-II on reactors, distillation); generally **offline design**, not online set-point cycles |
+| Energy KPI / utility monitoring dashboards | Every plant-information vendor (AVEVA, AspenTech MTell, Seeq, TrendMiner) |
+| Alarm rationalisation / prioritisation (ISA-18.2) | Honeywell, Yokogawa, PAS alarm-management suites |
+
+Apparent white space for JAM-DT-002 (combination not found in this scan):
+
+1. A **per-utility-carrier live intensity estimate** derived as a first-principles
+   baseline scaled by *bounded, physically-named deviation factors* (super-heat,
+   `ln(MI_ref/MI)` viscosity term, conversion deficit) — i.e. an energy soft
+   sensor that needs no dedicated per-carrier meter model — feeding an
+   **instantaneous saving attribution in two currencies** relative to the
+   efficient-recipe baseline.
+2. Using that live energy-cost term as one axis of an **online multi-objective
+   (Pareto) set-point search** whose **knee point** is the default operator
+   recommendation and whose weight vector is the market-facing tuning knob, with
+   the **same model-confidence gate** as JAM-DT-001 governing automatic APC
+   dispatch.
+3. Binding the energy-give-away signal to a **domain-classified, role-routed,
+   signature-de-duplicated, auto-resolving** notification addressed to
+   operator / production-manager / CEO with impact + action + severity-scaled
+   channel set.
+
+Risks / adjacent art to clear: economic-MPC patents with utility terms; vendor
+alarm-prioritisation patents; NSGA-II-for-process-control papers; "virtual energy
+meter" / energy-disaggregation patents in the building-automation field (different
+domain but semantically close on point 1).
+
+
 
 1. Formal novelty + FTO search by patent counsel (focus on Flores-Tlacuahuac /
    Biegler grade-transition dynamic optimization and vendor economic-MPC).

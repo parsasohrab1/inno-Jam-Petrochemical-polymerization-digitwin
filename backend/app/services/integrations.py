@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from app.catalog import INTEGRATIONS, INTEGRATIONS_BY_KEY
+from app.catalog import INTEGRATIONS
 from app.db import IntegrationEvent, record_audit, select, session_scope
 
 

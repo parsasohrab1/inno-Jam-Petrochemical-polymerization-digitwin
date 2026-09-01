@@ -43,7 +43,7 @@ class MarketFeed:
     def tick(self) -> None:
         self.tick_count += 1
         self.fx_usd_irr *= 1 + self._rng.gauss(0, 0.0015)
-        for k, fs in self.feedstocks.items():
+        for fs in self.feedstocks.values():
             fs["price_usd_t"] = round(
                 max(200.0, fs["price_usd_t"] * (1 + self._rng.gauss(0, 0.004))), 1)
         ts = datetime.now(timezone.utc).isoformat()
@@ -57,11 +57,13 @@ class MarketFeed:
             spread = new * 0.004
             row["bid_usd_t"] = round(new - spread, 1)
             row["ask_usd_t"] = round(new + spread, 1)
-            row["day_volume_t"] = max(0, int(row["day_volume_t"] * (1 + self._rng.gauss(0, 0.05))))
+            row["day_volume_t"] = max(
+                0, int(row["day_volume_t"] * (1 + self._rng.gauss(0, 0.05))))
             self._history[gk].append({"ts": ts, "settle_usd_t": row["settle_usd_t"]})
 
     # ------------------------------------------------------------------ #
-    def margin_for(self, unit_key: str, grade_key: str, production_tph: float | None = None) -> dict:
+    def margin_for(self, unit_key: str, grade_key: str,
+                   production_tph: float | None = None) -> dict:
         econ = ECON_BY_GRADE.get((unit_key, grade_key))
         price = self.prices.get(grade_key)
         if econ is None or price is None:

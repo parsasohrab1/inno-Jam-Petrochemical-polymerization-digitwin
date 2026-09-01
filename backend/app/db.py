@@ -104,7 +104,8 @@ class Notification(Base):
     recommended_action: Mapped[str] = mapped_column(String(400), default="")
     recipients: Mapped[list] = mapped_column(JSON, default=list)
     channels: Mapped[list] = mapped_column(JSON, default=list)
-    status: Mapped[str] = mapped_column(String(16), default="new")  # new|acknowledged|dispatched|resolved
+    # status: new | acknowledged | dispatched | resolved
+    status: Mapped[str] = mapped_column(String(16), default="new")
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 

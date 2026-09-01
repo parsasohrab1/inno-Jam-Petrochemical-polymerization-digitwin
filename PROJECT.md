@@ -10,14 +10,19 @@ FastAPI service, a synthetic DCS feed, and a React dashboard.
 ├── PROJECT.md                    this file
 ├── docs/
 │   ├── ARCHITECTURE.md           how the pieces fit together
-│   ├── PATENT_LANDSCAPE.md       prior-art scan for JAM-DT-001
-│   ├── INVENTION_DISCLOSURE_JAM-DT-001.md   (confidential)
+│   ├── BENCHMARK.md              international benchmark + gaps closed
+│   ├── PATENT_LANDSCAPE.md       prior-art scan for JAM-DT-001 / -002
+│   ├── INVENTION_DISCLOSURE_JAM-DT-001.md   (confidential) grade transition
+│   ├── INVENTION_DISCLOSURE_JAM-DT-002.md   (confidential) energy-economic MOO
 │   └── SECURITY_IP_ZONE.md       how the sealed module works
 ├── backend/                      FastAPI + models + simulator + tests
 │   ├── app/
 │   │   ├── plant.py              units, grades, reactor parameters
+│   │   ├── catalog.py            sensors, 3D equipment, energy carriers, market, CRM
 │   │   ├── models/               mechanistic, soft_sensor, hybrid, anomaly
-│   │   ├── services/             digital_twin, optimizer, simulator, scenarios
+│   │   ├── services/             digital_twin, optimizer, simulator, scenarios,
+│   │   │                         live_metrics, moo, advisor, notifications,
+│   │   │                         energy attribution, market, commercial, sales, integrations
 │   │   ├── security/ipvault.py   at-rest encryption for the IP zone
 │   │   ├── proprietary/          SEALED module (JAM-DT-001) — ciphertext only
 │   │   └── api/                  REST + WebSocket routes
@@ -96,6 +101,32 @@ cd backend && .venv/Scripts/python -m ruff check app tools tests
 | FR-10 security / audit | `audit_log` on every write; **encrypted-at-rest IP zone**; RBAC/LDAP + TLS are deployment concerns. |
 | **JAM-DT-001** (beyond SRS) | Minimum-off-spec grade-transition trajectory optimizer with prediction-interval-gated APC dispatch — sealed module. |
 
+### Platform layer added 2026-09 (beyond SRS — see `docs/BENCHMARK.md`)
+
+Persian RTL dashboard with a 17-view sidebar, plus:
+
+| Area | Endpoints (all under `/api/v1`) | UI view |
+|------|--------------------------------|---------|
+| Smart sensors as gauges (green/orange/red bands) | `GET /units/{u}/sensors`, `GET /sensors` | سنسورها |
+| 3D heavy-duty machinery + health rollup | `GET /units/{u}/equipment`, `GET /equipment` | ماشین‌آلات سه‌بعدی |
+| Live process-data groups | `GET /units/{u}/process-data` | داده‌های فرایندی |
+| Real-time quality index + off-spec risk | `GET /units/{u}/quality-index`, `.../quality-forecast` | پیش‌بینی کیفیت / داشبورد |
+| Energy monitoring + Rial/USD/% saving attribution + CO₂ | `GET /units/{u}/energy`, `GET /energy` | انرژی و صرفه‌جویی |
+| Real-time monitoring / RTO overviews | `GET /units/{u}/monitoring`, `.../rto` | پایش بلادرنگ / بهینه‌سازی بلادرنگ |
+| Multi-objective optimiser (Pareto + knee) | `POST /optimize/multiobjective` | بهینه‌ساز چندهدفه |
+| Operational advisor + data-driven decisions | `GET /units/{u}/advisor`, `POST .../apply-recommendation` | تصمیم‌یار عملیاتی |
+| Pre-execution scenario guard | `POST /units/{u}/scenario-guard` | شبیه‌ساز / دوقلوی دیجیتال |
+| Fault classification + role-routed notifications | `GET /notifications`, `POST /notifications/{id}/dispatch` | اعلان‌ها |
+| Market / IME (بورس کالا) feed + margins | `GET /market`, `GET /market/history/{grade}` | بازار و بورس |
+| Inventory fill/drain advice | `GET /commercial/inventory`, `.../recommendations` | بازرگانی و انبار |
+| Sales / CRM + add-customer scenario | `GET /sales/customers`, `POST /sales/customers/evaluate` | فروش و مشتریان |
+| ERP / BPMS integration bus | `GET /integrations`, `POST /integrations/erp` (needs `X-API-Key`) | یکپارچه‌سازی ERP/BPMS |
+| Data catalog + audit log | `GET /units/{u}/data-catalog`, `GET /audit` | داده و مدل‌ها |
+
+Inbound integration auth: header `X-API-Key` (env `DT_INTEGRATION_API_KEY`,
+default `jam-dt-dev-key`). Frontend needs a build (`npm run build`) for the
+FastAPI `/app/` mount; `npm run dev` serves it with hot reload at `:5173/app/`.
+
 Not in scope for this reference build: FMU/FMI export, MLflow registry, Kafka,
-TimescaleDB, Active Directory — all called out as external integration points in
-`docs/ARCHITECTURE.md`.
+TimescaleDB, Active Directory, real OPC UA / MQTT ingestion — all external
+integration points in `docs/ARCHITECTURE.md`.

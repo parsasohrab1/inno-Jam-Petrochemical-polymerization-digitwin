@@ -17,8 +17,7 @@ from __future__ import annotations
 import math
 
 from app import catalog
-from app.catalog import ENERGY_CARRIERS, FX_USD_IRR, SENSORS, SENSORS_BY_KEY
-from app.models.mechanistic import steady_state
+from app.catalog import ENERGY_CARRIERS, FX_USD_IRR, SENSORS
 from app.plant import UNITS
 
 # nominal per-unit production used to normalise loads (t/h), set near the
@@ -46,9 +45,6 @@ def _dig(snap: dict, path: str, default: float = 0.0) -> float:
 #  Synthetic sensor values                                                     #
 # --------------------------------------------------------------------------- #
 def _synthetic_values(unit_key: str, snap: dict) -> dict[str, float]:
-    t = snap.get("tags", {})
-    hy = snap.get("hybrid", {})
-    qn = snap.get("quality_now", {})
     sev = snap.get("anomaly", {}).get("severity", "ok")
     sev_k = {"ok": 0.0, "info": 0.35, "warning": 1.0, "critical": 2.2}.get(sev, 0.0)
 
@@ -84,7 +80,6 @@ def _synthetic_values(unit_key: str, snap: dict) -> dict[str, float]:
         "nitrogen": _clip(1.1 + load * 1.6, 0, 6),
         "specific_energy": 0.0,  # filled after energy calc
     }
-    _ = (hy, qn)
     return v
 
 
@@ -129,17 +124,10 @@ def sensor_readings(unit_key: str, snap: dict) -> list[dict]:
 #  Energy                                                                      #
 # --------------------------------------------------------------------------- #
 def _baseline_for(unit_key: str) -> dict[str, float]:
-    if unit_key in _baseline_intensity:
-        return _baseline_intensity[unit_key]
-    unit = UNITS[unit_key]
-    _, q = steady_state(unit, unit.default_setpoints())
-    prod = max(q.production_rate_tph, 1e-3)
-    # baseline consumption per tonne == catalogue nominal intensity, lightly
-    # scaled by how hard the default point pushes the reactor
-    base = {c.key: c.base_intensity for c in ENERGY_CARRIERS}
-    _baseline_intensity[unit_key] = base
-    _ = prod
-    return base
+    """Per-carrier baseline consumption per tonne at the efficient default recipe."""
+    if unit_key not in _baseline_intensity:
+        _baseline_intensity[unit_key] = {c.key: c.base_intensity for c in ENERGY_CARRIERS}
+    return _baseline_intensity[unit_key]
 
 
 def _intensity_factors(unit_key: str, snap: dict) -> dict[str, float]:

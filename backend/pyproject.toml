@@ -20,3 +20,10 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/conftest.py" = ["E402"]  # env vars must be set before app imports
+# Persian (RTL) UI strings push a few f-string lines past 100 code points;
+# wrapping mid-sentence hurts readability more than it helps.
+"app/services/advisor.py" = ["E501"]
+"app/services/notifications.py" = ["E501"]
+"app/services/market.py" = ["E501"]
+"app/api/intelligence.py" = ["E501"]
+"app/api/plant_ext.py" = ["E501"]

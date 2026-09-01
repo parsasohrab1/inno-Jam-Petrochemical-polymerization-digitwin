@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from app.db import Notification, session_scope, select
+from app.db import Notification, select, session_scope
 
 ROLES_FA = {
     "operator": "اپراتور اتاق کنترل",
@@ -40,9 +40,9 @@ class NotificationEngine:
 
     # ------------------------------------------------------------------ #
     def scan(self) -> list[dict]:
-        from app.services.digital_twin import engine
         from app.services import live_metrics
         from app.services.commercial import commercial
+        from app.services.digital_twin import engine
         from app.services.market import market
 
         findings: list[dict] = []

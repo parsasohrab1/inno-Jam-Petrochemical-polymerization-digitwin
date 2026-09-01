@@ -60,8 +60,8 @@ class CommercialService:
         return rows
 
     def recommendations(self) -> list[dict]:
-        from app.services.market import market
         from app.services.digital_twin import engine
+        from app.services.market import market
 
         recs: list[dict] = []
         for inv in self.inventory():
