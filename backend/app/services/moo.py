@@ -54,13 +54,16 @@ def _coolable(unit: Unit, sp: dict, state_M: float, jacket_min_c: float = 40.0) 
 
 
 def _non_dominated(F: np.ndarray) -> np.ndarray:
+    """Indices of the Pareto-efficient rows (all objectives minimised)."""
     n = F.shape[0]
     keep = np.ones(n, dtype=bool)
     for i in range(n):
         if not keep[i]:
             continue
-        dominated = np.all(F <= F[i], axis=1) & np.any(F < F[i], axis=1)
+        # rows that i dominates: i is <= on every objective and < on at least one
+        dominated = np.all(F[i] <= F, axis=1) & np.any(F[i] < F, axis=1)
         keep[dominated] = False
+        keep[i] = True
     return np.where(keep)[0]
 
 
@@ -120,11 +123,12 @@ def optimize(
     front_idx = _non_dominated(F)
     front = [rows[i] for i in front_idx]
 
-    Ff = F[front_idx]
-    fmin, fmax = Ff.min(axis=0), Ff.max(axis=0)
-    norm = (Ff - fmin) / np.maximum(fmax - fmin, 1e-9)
-    knee_local = int(np.argmin(np.linalg.norm(norm, axis=1)))
-    knee = front[knee_local]
+    # prefer the knee among on-spec Pareto points when any exist
+    knee_pool = [i for i in front_idx if rows[i]["within_spec"]] or list(front_idx)
+    Fp = F[knee_pool]
+    fmin, fmax = Fp.min(axis=0), Fp.max(axis=0)
+    norm = (Fp - fmin) / np.maximum(fmax - fmin, 1e-9)
+    knee = rows[knee_pool[int(np.argmin(np.linalg.norm(norm, axis=1)))]]
 
     wv = np.array([w["quality_error"], w["energy_cost"], w["throughput"], w["move"]])
     all_norm = (F - F.min(axis=0)) / np.maximum(F.max(axis=0) - F.min(axis=0), 1e-9)

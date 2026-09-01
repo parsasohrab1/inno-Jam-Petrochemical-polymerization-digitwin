@@ -19,8 +19,8 @@ export function Energy({ unit }) {
             sub={`${usd(s.usd_per_hour, 1)} در ساعت`} />
           <Kpi label="اثر روزانه" value={usd(s.usd_per_day, 0)} sub={irr(s.irr_per_day)} status={st(s.pct)} />
           <Kpi label="اثر سالانه" value={usd(s.usd_per_year, 0)} sub={irr(s.irr_per_year)} status={st(s.pct)} />
-          <Kpi label="هزینه انرژی فعلی" value={usd(data.total_cost_usd_per_hour, 0)} unit="$/h" />
-          <Kpi label="خط پایه" value={usd(data.baseline_cost_usd_per_hour, 0)} unit="$/h" />
+          <Kpi label="هزینه انرژی فعلی" value={nf(data.total_cost_usd_per_hour, 0)} unit="$/h" />
+          <Kpi label="خط پایه" value={nf(data.baseline_cost_usd_per_hour, 0)} unit="$/h" />
           <Kpi label="انتشار CO₂" value={nf(data.co2_kg_per_hour, 0)} unit="kg/h" />
           <Kpi label="انرژی ویژه" value={nf(data.specific_energy_gj_t, 2)} unit="GJ/t" />
         </div>
@@ -53,7 +53,7 @@ export function Energy({ unit }) {
           <div className="stack">
             <Kpi label="صرفه‌جویی مجتمع" value={pct(plant.data.plant.saving.pct)}
               status={st(plant.data.plant.saving.pct)} sub={irr(plant.data.plant.saving.irr_per_year) + " در سال"} />
-            <Kpi label="هزینه انرژی مجتمع" value={usd(plant.data.plant.total_cost_usd_per_hour, 0)} unit="$/h" />
+            <Kpi label="هزینه انرژی مجتمع" value={nf(plant.data.plant.total_cost_usd_per_hour, 0)} unit="$/h" />
             <Kpi label="CO₂ سالانه مجتمع" value={nf(plant.data.plant.co2_t_per_year, 0)} unit="t/سال" />
           </div>
         )}
@@ -140,7 +140,7 @@ export function Market() {
           <Kpi label="نرخ دلار" value={nf(data.fx_usd_irr, 0)} unit="ریال" />
           <Kpi label="بهترین حاشیه سود" value={data.best_margin_grade || "—"} />
           {data.margins.slice(0, 3).map((m) => (
-            <Kpi key={m.grade} label={`حاشیه ${m.grade}`} value={usd(m.margin_usd_t, 0)} unit="$/t"
+            <Kpi key={m.grade} label={`حاشیه ${m.grade}`} value={nf(m.margin_usd_t, 0)} unit="$/t"
               status={m.margin_pct >= 12 ? "green" : m.margin_pct >= 6 ? "orange" : "red"} />
           ))}
         </div>

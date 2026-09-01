@@ -28,7 +28,7 @@ export function RealtimeOptimization({ unit }) {
           <Kpi label="حالت" value={data.status === "advisory" ? "مشاوره‌ای" : "حلقه‌بسته"} />
           <Kpi label="چرخه بهینه‌سازی" value={`${data.cycle_seconds}`} unit="ثانیه" />
           <Kpi label="در محدوده مشخصات" value={data.within_spec ? "بله" : "خیر"} status={data.within_spec ? "green" : "orange"} />
-          <Kpi label="اثر اقتصادی" value={usd(data.economic_margin_delta_usd_h, 0)} unit="$/h"
+          <Kpi label="اثر اقتصادی" value={nf(data.economic_margin_delta_usd_h, 0)} unit="$/h"
             status={data.economic_margin_delta_usd_h >= 0 ? "green" : "orange"} />
           <Kpi label="صرفه‌جویی انرژی" value={pct(data.energy_saving?.pct)} />
         </div>
@@ -114,9 +114,9 @@ export function MultiObjective({ unit }) {
         {res?.knee && (
           <div className="kpis" style={{ marginTop: 10 }}>
             <Kpi label="خطای کیفیت (زانو)" value={nf(res.knee.quality_error, 3)} unit="σ" />
-            <Kpi label="هزینه انرژی (زانو)" value={usd(res.knee.energy_cost, 1)} unit="$/t" />
+            <Kpi label="هزینه انرژی (زانو)" value={nf(res.knee.energy_cost, 1)} unit="$/t" />
             <Kpi label="نرخ تولید (زانو)" value={nf(res.knee.throughput, 2)} unit="t/h" />
-            <Kpi label="بهبود هزینه انرژی" value={usd(res.improvement_vs_current?.energy_cost_usd_t, 2)} unit="$/t"
+            <Kpi label="بهبود هزینه انرژی" value={nf(res.improvement_vs_current?.energy_cost_usd_t, 2)} unit="$/t"
               status={res.improvement_vs_current?.energy_cost_usd_t >= 0 ? "green" : "orange"} />
           </div>
         )}
