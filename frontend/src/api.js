@@ -66,6 +66,8 @@ export const api = {
   qualityIndex: (u) => j(`/units/${u}/quality-index`),
   qualityForecast: (u, horizon = 60) => j(`/units/${u}/quality-forecast?horizon=${horizon}`),
   processData: (u) => j(`/units/${u}/process-data`),
+  processTimeseries: (u, minutes = 60) => j(`/units/${u}/process-timeseries?minutes=${minutes}`),
+  benchmark: () => j("/benchmark"),
   dataCatalog: (u, minutes = 60) => j(`/units/${u}/data-catalog?minutes=${minutes}`),
   monitoring: (u) => j(`/units/${u}/monitoring`),
   rto: (u) => j(`/units/${u}/rto`),

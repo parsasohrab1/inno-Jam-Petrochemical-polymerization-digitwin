@@ -12,7 +12,7 @@ import {
 import {
   Dashboard, Machinery, Monitoring, ProcessData, QualityPrediction, Sensors,
 } from "./views/monitoring.jsx";
-import { DataCatalog, Integrations } from "./views/system.jsx";
+import { Benchmark, DataCatalog, Integrations } from "./views/system.jsx";
 import { GradeCatalog, QualityOptimization } from "./views/quality.jsx";
 
 const TREND_LEN = 120;
@@ -56,6 +56,7 @@ const NAV = [
     group: "سامانه", items: [
       ["integrations", "یکپارچه‌سازی ERP/BPMS", "🔗"],
       ["data", "داده و مدل‌ها", "❒"],
+      ["benchmark", "بنچمارک بین‌المللی", "◱"],
     ],
   },
 ];
@@ -182,6 +183,7 @@ export default function App() {
         {view === "sales" && <Sales {...props} />}
         {view === "integrations" && <Integrations {...props} />}
         {view === "data" && <DataCatalog {...props} />}
+        {view === "benchmark" && <Benchmark {...props} />}
 
         <footer className="small muted" style={{ marginTop: 24, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
           پلتفرم دوقلوی دیجیتال پتروشیمی جم · همه قابلیت‌ها از طریق داشبورد و

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { Card, Tag, nf } from "../components/ui.jsx";
+import { Card, Kpi, Tag, nf } from "../components/ui.jsx";
 import { usePoll } from "../lib/hooks.js";
 
 const KIND_FA = { erp: "ERP", bpms: "BPMS", mes: "MES", historian: "Historian", lims: "LIMS" };
@@ -135,6 +135,91 @@ export function DataCatalog({ unit }) {
             ))}
           </tbody>
         </table>
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Benchmark */
+const LEVEL_CLASS = { "●": "green", "◐": "orange", "○": "red" };
+export function Benchmark() {
+  const { data } = usePoll(() => api.benchmark(), [], 30000);
+  if (!data) return <div className="muted">در حال بارگذاری…</div>;
+  const cols = data.platforms.filter((p) => p.key !== "jam");
+  return (
+    <div className="grid">
+      <Card span={12} title="بنچمارک بین‌المللی — پلتفرم‌های دوقلوی دیجیتال / RTO پلی‌الفین">
+        <div className="kpis">
+          {data.coverage.map((cv) => (
+            <Kpi key={cv.key} label={cv.name} value={`${nf(cv.score_pct, 0)}٪`}
+              status={cv.key === "jam" ? "green" : undefined} sub="پوشش قابلیت‌ها" />
+          ))}
+        </div>
+        <ul className="hint" style={{ paddingInlineStart: 18, marginTop: 8 }}>
+          {data.notes_fa.map((n, i) => <li key={i}>{n}</li>)}
+        </ul>
+      </Card>
+
+      <Card span={12} title="ماتریس مقایسه قابلیت‌ها">
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead><tr>
+              <th>قابلیت</th>
+              {cols.map((p) => <th key={p.key} className="num" title={p.strength_fa}>{p.name}</th>)}
+              <th className="num" style={{ color: "var(--accent)" }}>جم</th>
+            </tr></thead>
+            <tbody>
+              {data.capabilities.map((c, i) => (
+                <tr key={i}>
+                  <td>{c.fa}<div className="small muted">{c.note_fa}</div></td>
+                  {cols.map((p) => (
+                    <td key={p.key} className="num">
+                      <span className={`tag ${LEVEL_CLASS[c.levels_symbol[p.key]] || ""}`}>{c.levels_symbol[p.key]}</span>
+                    </td>
+                  ))}
+                  <td className="num"><span className={`tag ${LEVEL_CLASS[c.levels_symbol.jam]}`}>{c.levels_symbol.jam}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="small muted" style={{ marginTop: 6 }}>
+          ● {data.legend.native} · ◐ {data.legend.partial} · ○ {data.legend.none}
+        </div>
+      </Card>
+
+      <Card span={6} title="شاخص‌های کلیدی در برابر مرجع صنعتی">
+        <table>
+          <thead><tr><th>شاخص</th><th className="num">ما</th><th className="num">بهترین صنعت</th><th className="num">معمول صنعت</th></tr></thead>
+          <tbody>
+            {data.kpis.map((k, i) => {
+              const ok = k.our_value == null ? null
+                : k.better === "lower" ? k.our_value <= k.industry_typical
+                : k.our_value >= k.industry_typical;
+              return (
+                <tr key={i}>
+                  <td>{k.metric_fa}<div className="small muted">{k.source_fa}</div></td>
+                  <td className="num"><b className={ok == null ? "muted" : ""} style={ok === true ? { color: "var(--good)" } : ok === false ? { color: "var(--warn)" } : {}}>
+                    {k.our_value == null ? "—" : `${nf(k.our_value, 2)}${k.unit === "%" ? "٪" : ""}`}
+                  </b></td>
+                  <td className="num muted">{nf(k.industry_best, 2)}{k.unit === "%" ? "٪" : ""}</td>
+                  <td className="num muted">{nf(k.industry_typical, 2)}{k.unit === "%" ? "٪" : ""}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Card>
+
+      <Card span={6} title="شکاف‌های شناسایی‌شده و اقدام انجام‌شده">
+        <div className="feed">
+          {data.gaps_closed.map((g) => (
+            <div className="note info" key={g.id}>
+              <div className="title">{g.id} — {g.gap_fa}</div>
+              <div className="body">{g.action_fa}</div>
+            </div>
+          ))}
+        </div>
       </Card>
     </div>
   );

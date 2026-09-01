@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../api.js";
 import Gauge from "../components/Gauge.jsx";
 import Machinery3D from "../components/Machinery3D.jsx";
@@ -141,11 +141,61 @@ export function Monitoring({ unit, trend }) {
 }
 
 /* ------------------------------------------------------------------ Process data */
+const TS_MIN = [30, 60, 180, 480];
 export function ProcessData({ unit }) {
   const { data } = usePoll(() => api.processData(unit), [unit], 4000);
+  const [win, setWin] = useState(60);
+  const ts = usePoll(() => api.processTimeseries(unit, win), [unit, win], 10000);
   if (!data) return <div className="muted">در حال بارگذاری…</div>;
+  const S = ts.data?.series || [];
   return (
     <div className="grid">
+      <Card span={12} title="دیتای فرایندی — روند تاریخی">
+        <div className="chip-row" style={{ marginBottom: 8 }}>
+          {TS_MIN.map((m) => (
+            <span key={m} className={`chip ${win === m ? "on" : ""}`} onClick={() => setWin(m)}>{m} دقیقه</span>
+          ))}
+        </div>
+        <div className="row" style={{ gap: 16 }}>
+          <div style={{ flex: 1, minWidth: 280 }}>
+            <TrendChart data={S} legend height={190} series={[
+              { key: "reactor_temp_c", label: "دمای راکتور (°C)", axis: "left" },
+              { key: "reactor_pressure_bar", label: "فشار راکتور (bar)", axis: "right" },
+            ]} />
+          </div>
+          <div style={{ flex: 1, minWidth: 280 }}>
+            <TrendChart data={S} legend height={190} series={[
+              { key: "quality.mi", label: "MI (g/10min)", axis: "left" },
+              { key: "quality.density", label: "دانسیته (kg/m³)", axis: "right" },
+            ]} />
+          </div>
+        </div>
+        <TrendChart data={S} legend height={170} series={[
+          { key: "production_rate_tph", label: "نرخ تولید (t/h)", axis: "left" },
+          { key: "bed_level_pct", label: "سطح بستر (%)", axis: "right" },
+        ]} />
+      </Card>
+
+      <Card span={12} title="آمار متغیرهای فرایندی در بازه انتخابی">
+        <table>
+          <thead><tr><th>متغیر</th><th className="num">آخرین</th><th className="num">میانگین</th>
+            <th className="num">کمینه</th><th className="num">بیشینه</th><th className="num">انحراف معیار</th><th className="num">نمونه</th></tr></thead>
+          <tbody>
+            {(ts.data?.stats || []).map((r) => (
+              <tr key={r.tag}>
+                <td>{r.label_fa}</td>
+                <td className="num"><b>{nf(r.last, 3)}</b></td>
+                <td className="num">{nf(r.mean, 3)}</td>
+                <td className="num muted">{nf(r.min, 3)}</td>
+                <td className="num muted">{nf(r.max, 3)}</td>
+                <td className="num">{nf(r.stdev, 4)}</td>
+                <td className="num muted">{r.n}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+
       {data.groups.map((g) => (
         <Card key={g.key} span={6} title={g.label_fa}>
           <table>

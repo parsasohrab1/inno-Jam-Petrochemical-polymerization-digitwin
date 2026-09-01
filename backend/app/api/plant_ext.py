@@ -176,6 +176,62 @@ def process_data(unit: str) -> dict:
             "model_version": twin.snapshot.get("model_version")}
 
 
+_TS_TAGS = ["reactor_temp_c", "reactor_pressure_bar", "jacket_temp_c", "monomer_conc",
+            "production_rate_tph", "conversion", "bed_level_pct", "space_time_yield",
+            "quality.mi", "quality.density"]
+_TS_LABEL = {
+    "reactor_temp_c": "دمای راکتور (°C)", "reactor_pressure_bar": "فشار راکتور (bar)",
+    "jacket_temp_c": "دمای ژاکت (°C)", "monomer_conc": "غلظت مونومر (mol/m³)",
+    "production_rate_tph": "نرخ تولید (t/h)", "conversion": "تبدیل",
+    "bed_level_pct": "سطح بستر (%)", "space_time_yield": "بازده فضایی-زمانی",
+    "quality.mi": "MI (g/10min)", "quality.density": "دانسیته (kg/m³)",
+}
+
+
+@router.get("/units/{unit}/process-timeseries")
+def process_timeseries(unit: str, minutes: int = Query(60, ge=5, le=1440)) -> dict:
+    """Merged, minute-bucketed history of the core process tags + per-tag stats."""
+    _twin_or_404(unit)
+    since = utcnow() - timedelta(minutes=minutes)
+    with session_scope() as s:
+        rows = s.execute(
+            select(ProcessData.ts, ProcessData.tag, ProcessData.value)
+            .where(ProcessData.unit == unit, ProcessData.ts >= since,
+                   ProcessData.tag.in_(_TS_TAGS))
+            .order_by(ProcessData.ts.asc())
+        ).all()
+
+    buckets: dict[str, dict] = {}
+    raw: dict[str, list[float]] = {t: [] for t in _TS_TAGS}
+    for ts, tag, val in rows:
+        key = ts.replace(second=0, microsecond=0).isoformat()
+        b = buckets.setdefault(key, {"t": ts.strftime("%H:%M")})
+        b.setdefault(tag, []).append(val)
+        raw[tag].append(val)
+    series = []
+    for _, b in sorted(buckets.items()):
+        pt = {"t": b["t"]}
+        for tag in _TS_TAGS:
+            if tag in b and b[tag]:
+                pt[tag] = round(sum(b[tag]) / len(b[tag]), 4)
+        series.append(pt)
+
+    import statistics as st
+    stats = []
+    for tag in _TS_TAGS:
+        v = raw[tag]
+        if not v:
+            continue
+        stats.append({
+            "tag": tag, "label_fa": _TS_LABEL.get(tag, tag), "n": len(v),
+            "last": round(v[-1], 4), "mean": round(st.fmean(v), 4),
+            "min": round(min(v), 4), "max": round(max(v), 4),
+            "stdev": round(st.pstdev(v), 5) if len(v) > 1 else 0.0,
+        })
+    return {"unit": unit, "minutes": minutes, "tags": _TS_TAGS, "labels": _TS_LABEL,
+            "series": series, "stats": stats}
+
+
 @router.get("/units/{unit}/data-catalog")
 def data_catalog(unit: str, minutes: int = Query(60, ge=5, le=1440)) -> dict:
     """'تب داده' — inventory of everything the platform stores for this unit."""

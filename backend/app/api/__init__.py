@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from app.api import (
     anomaly,
+    benchmark,
     business,
     data,
     integrations_api,
@@ -31,5 +32,6 @@ api_router.include_router(plant_ext.router, tags=["monitoring (sensors / 3D / en
 api_router.include_router(intelligence.router, tags=["process intelligence"])
 api_router.include_router(business.router, tags=["business (notifications / sales / market)"])
 api_router.include_router(integrations_api.router, tags=["integrations (ERP / BPMS)"])
+api_router.include_router(benchmark.router, tags=["benchmark"])
 
 __all__ = ["api_router"]
