@@ -20,9 +20,14 @@ router = APIRouter()
 async def stream(ws: WebSocket) -> None:
     await manager.connect(ws)
     try:
+        from app.services import live_metrics
         for key, twin in engine.twins.items():
             snap = dict(twin.snapshot)
             snap["ts"] = snap.get("ts") or utcnow()
+            try:
+                snap = live_metrics.enrich(key, snap)
+            except Exception:
+                pass
             await ws.send_json({"type": "snapshot", "unit": key, "data": _jsonable(snap)})
         while True:
             # keep the socket open; ignore client chatter (ping/pong handled by lib)

@@ -20,6 +20,7 @@ from app.db import (
     session_scope,
     utcnow,
 )
+from app.services import live_metrics
 from app.services.digital_twin import engine
 from app.services.realtime import manager
 
@@ -85,7 +86,33 @@ class Simulator:
                 await asyncio.to_thread(self._persist_prediction, key, ts, twin)
 
             self._handle_anomaly(key, ts, snap)
+            try:
+                snap = await asyncio.to_thread(live_metrics.enrich, key, snap)
+            except Exception as exc:  # pragma: no cover - enrichment must not kill the loop
+                record_audit("simulator", "enrich_error", {"unit": key, "error": repr(exc)})
             await manager.broadcast({"type": "snapshot", "unit": key, "data": snap})
+
+        await self._business_tick(ts)
+
+    async def _business_tick(self, ts) -> None:
+        """Market walk, inventory advance and notification re-scan on a slower cadence."""
+        from app.services.commercial import commercial
+        from app.services.market import market
+        from app.services.notifications import notifications
+
+        try:
+            await asyncio.to_thread(market.tick)
+            if self.tick % 3 == 0:
+                await asyncio.to_thread(commercial.update_from_plant)
+            if self.tick % 5 == 0:
+                findings = await asyncio.to_thread(notifications.scan)
+                await manager.broadcast({"type": "notifications",
+                                         "summary": notifications.summary(),
+                                         "count": len(findings)})
+            if self.tick % 3 == 0:
+                await manager.broadcast({"type": "market", "data": market.snapshot()})
+        except Exception as exc:  # pragma: no cover
+            record_audit("simulator", "business_tick_error", {"error": repr(exc)})
 
     # ---- signal generation ------------------------------------------
     _NOISE = {

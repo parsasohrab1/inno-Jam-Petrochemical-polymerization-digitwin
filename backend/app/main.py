@@ -29,6 +29,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
     engine.build()
     record_audit("system", "startup", {"version": __version__, "units": list(engine.twins)})
+    with contextlib.suppress(Exception):
+        from app.services.commercial import commercial
+        from app.services.notifications import notifications
+        commercial.update_from_plant()
+        notifications.scan()
     if settings.simulator_enabled:
         simulator.start()
     try:

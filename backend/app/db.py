@@ -89,6 +89,37 @@ class LabResult(Base):
     source: Mapped[str] = mapped_column(String(24), default="LIMS")
 
 
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    signature: Mapped[str] = mapped_column(String(96), unique=True, index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    unit: Mapped[str] = mapped_column(String(16), index=True)
+    category: Mapped[str] = mapped_column(String(24), index=True)
+    severity: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(600))
+    impact: Mapped[str] = mapped_column(String(400), default="")
+    recommended_action: Mapped[str] = mapped_column(String(400), default="")
+    recipients: Mapped[list] = mapped_column(JSON, default=list)
+    channels: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(16), default="new")  # new|acknowledged|dispatched|resolved
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class IntegrationEvent(Base):
+    __tablename__ = "integration_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    system: Mapped[str] = mapped_column(String(32), index=True)
+    direction: Mapped[str] = mapped_column(String(12))  # inbound|outbound
+    entity: Mapped[str] = mapped_column(String(48), index=True)
+    verb: Mapped[str] = mapped_column(String(24))
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -128,6 +159,6 @@ def record_audit(actor: str, action: str, detail: dict | None = None) -> None:
 
 __all__ = [
     "Base", "ProcessData", "QualityPrediction", "AnomalyEvent", "Scenario",
-    "LabResult", "AuditLog", "engine", "SessionLocal", "init_db", "session_scope",
-    "record_audit", "utcnow", "select",
+    "LabResult", "AuditLog", "Notification", "IntegrationEvent", "engine",
+    "SessionLocal", "init_db", "session_scope", "record_audit", "utcnow", "select",
 ]

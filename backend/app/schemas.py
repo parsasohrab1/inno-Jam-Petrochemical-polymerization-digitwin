@@ -55,6 +55,10 @@ class SnapshotResponse(BaseModel):
     mwd: dict[str, list[float]]
     anomaly: dict
     model_version: str
+    sensors: list[dict] | None = None
+    energy: dict | None = None
+    quality_index: dict | None = None
+    active_grade: str | None = None
 
 
 class PredictRequest(BaseModel):

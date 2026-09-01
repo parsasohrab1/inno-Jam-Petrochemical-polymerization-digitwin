@@ -20,45 +20,79 @@ async function j(path, opts) {
   }
   return r.json();
 }
+const post = (p, b) => j(p, { method: "POST", body: JSON.stringify(b || {}) });
 
 export const api = {
+  // --- core / meta -------------------------------------------------
   health: () => j("/health"),
+  stats: () => j("/stats"),
   units: () => j("/units"),
   unit: (u) => j(`/units/${u}`),
   snapshot: (u) => j(`/units/${u}/snapshot`),
-  predict: (u, horizon) => j(`/predict/${u}/quality?horizon=${horizon}`),
-  whatif: (unit, changes, horizon_min) =>
-    j("/whatif", { method: "POST", body: JSON.stringify({ unit, changes, horizon_min }) }),
   setpoints: (u, setpoints, actor = "operator", reason = "dashboard") =>
-    j(`/units/${u}/setpoints`, {
-      method: "PUT",
-      body: JSON.stringify({ setpoints, actor, reason }),
-    }),
+    j(`/units/${u}/setpoints`, { method: "PUT", body: JSON.stringify({ setpoints, actor, reason }) }),
   setGrade: (u, g) => j(`/units/${u}/grade/${g}`, { method: "PUT" }),
-  optimize: (unit, grade, apply = false) =>
-    j("/optimize", { method: "POST", body: JSON.stringify({ unit, grade, apply }) }),
-  scenarioBatch: (unit, scenarios, horizon_min) =>
-    j("/scenarios/batch", {
-      method: "POST",
-      body: JSON.stringify({ unit, scenarios, horizon_min }),
-    }),
+  disturbance: (u, payload) => post(`/units/${u}/disturbance`, payload),
+  clearDisturbance: (u) => j(`/units/${u}/disturbance`, { method: "DELETE" }),
+
+  // --- prediction / what-if / optimisation ------------------------
+  predict: (u, horizon) => j(`/predict/${u}/quality?horizon=${horizon}`),
+  whatif: (unit, changes, horizon_min) => post("/whatif", { unit, changes, horizon_min }),
+  optimize: (unit, grade, apply = false) => post("/optimize", { unit, grade, apply }),
+  multiObjective: (unit, weights, n_samples = 600, apply = false) =>
+    post("/optimize/multiobjective", { unit, weights, n_samples, apply }),
+  scenarioGuard: (unit, changes, horizon_min = 120) =>
+    post(`/units/${unit}/scenario-guard`, { changes, horizon_min }),
+  transitionStatus: () => j("/transition/status"),
+  transitionOptimize: (unit, to_grade, from_grade, window_min, apply = false) =>
+    post("/transition/optimize", { unit, to_grade, from_grade, window_min, apply }),
+
+  // --- monitoring: sensors / equipment / energy / quality --------
+  sensors: (u) => j(`/units/${u}/sensors`),
+  allSensors: () => j("/sensors"),
+  equipment: (u) => j(`/units/${u}/equipment`),
+  energy: (u) => j(`/units/${u}/energy`),
+  plantEnergy: () => j("/energy"),
+  qualityIndex: (u) => j(`/units/${u}/quality-index`),
+  qualityForecast: (u, horizon = 60) => j(`/units/${u}/quality-forecast?horizon=${horizon}`),
+  processData: (u) => j(`/units/${u}/process-data`),
+  dataCatalog: (u, minutes = 60) => j(`/units/${u}/data-catalog?minutes=${minutes}`),
+  monitoring: (u) => j(`/units/${u}/monitoring`),
+  rto: (u) => j(`/units/${u}/rto`),
+  advisor: (u) => j(`/units/${u}/advisor`),
+  applyRecommendation: (u, action, actor = "operator") =>
+    post(`/units/${u}/apply-recommendation`, { action, actor }),
+
+  // --- data / history / reports ----------------------------------
   history: (u, tag, minutes) => j(`/data/${u}/history?tag=${encodeURIComponent(tag)}&minutes=${minutes}`),
   predictions: (u) => j(`/data/${u}/predictions`),
   softSensor: (u) => j(`/models/${u}/soft-sensor`),
   report: (u, period) => j(`/reports/${u}/quality?period=${period}`),
+  lab: (unit, mi, density) => post("/data/lab", { unit, mi, density }),
+  audit: (limit = 100) => j(`/audit?limit=${limit}`),
   anomalyEvents: (u) => j(`/anomaly/events?unit=${u}`),
-  ackEvent: (id) => j(`/anomaly/events/${id}/ack`, { method: "POST" }),
-  lab: (unit, mi, density) =>
-    j("/data/lab", { method: "POST", body: JSON.stringify({ unit, mi, density }) }),
-  disturbance: (u, payload) =>
-    j(`/units/${u}/disturbance`, { method: "POST", body: JSON.stringify(payload) }),
-  clearDisturbance: (u) => j(`/units/${u}/disturbance`, { method: "DELETE" }),
-  transitionStatus: () => j("/transition/status"),
-  transitionOptimize: (unit, to_grade, from_grade, window_min, apply = false) =>
-    j("/transition/optimize", {
-      method: "POST",
-      body: JSON.stringify({ unit, to_grade, from_grade, window_min, apply }),
-    }),
+  ackEvent: (id) => post(`/anomaly/events/${id}/ack`),
+
+  // --- business: notifications / commercial / sales / market ----
+  notifications: (q = "") => j(`/notifications${q}`),
+  scanNotifications: () => post("/notifications/scan"),
+  dispatchNotification: (id) => post(`/notifications/${id}/dispatch`),
+  ackNotification: (id) => post(`/notifications/${id}/ack`),
+  inventory: () => j("/commercial/inventory"),
+  commercialRecs: () => j("/commercial/recommendations"),
+  adjustStock: (unit, delta_t) => post("/commercial/adjust-stock", { unit, delta_t }),
+  customers: (q = "") => j(`/sales/customers${q}`),
+  orders: () => j("/sales/orders"),
+  evaluateCustomer: (payload) => post("/sales/customers/evaluate", payload),
+  addCustomer: (payload) => post("/sales/customers", payload),
+  createOrder: (payload) => post("/sales/orders", payload),
+  market: () => j("/market"),
+  marketHistory: (grade) => j(`/market/history/${encodeURIComponent(grade)}`),
+
+  // --- integrations --------------------------------------------
+  integrations: () => j("/integrations"),
+  integrationEvents: (limit = 50) => j(`/integrations/events?limit=${limit}`),
+  testIntegration: (sys) => post(`/integrations/${sys}/test`),
 };
 
 export function openStream(onMessage) {
