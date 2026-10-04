@@ -1,110 +1,110 @@
 # inno-Jam-Petrochemical-polymerization-digitwin
-# سند نیازمندی‌های نرم‌افزار (SRS)  
-## پلتفرم جامع دوقلوی دیجیتال فرآیند (Process Digital Twin)  
-### شرکت پتروشیمی جم
+# Software Requirements Specification (SRS)
+## Comprehensive Process Digital Twin Platform
+### Jam Petrochemical Company
 
-| نسخه | تاریخ | توضیحات |
+| Version | Date | Description |
 |------|--------|----------|
-| 1.0 | 1403/06/09 | تدوین اولیه بر اساس بنچمارک بین‌المللی |
+| 1.0 | 1403/06/09 | Initial draft based on international benchmark |
 
 ---
 
-## فهرست مطالب
-1. مقدمه  
-2. شرح کلی سیستم  
-3. الزامات عملکردی  
-4. الزامات غیرعملکردی  
-5. الزامات داده‌ای  
-6. الزامات رابط کاربری و API  
-7. معماری پیشنهادی  
-8. بنچمارک بین‌المللی و درس‌آموخته‌ها  
-9. نمونه کدهای سنتتیک  
-10. پذیرش و تست  
-11. ریسک‌ها  
+## Table of Contents
+1. Introduction
+2. System Overview
+3. Functional Requirements
+4. Non-Functional Requirements
+5. Data Requirements
+6. User Interface and API Requirements
+7. Proposed Architecture
+8. International Benchmark and Lessons Learned
+9. Synthetic Code Samples
+10. Acceptance and Testing
+11. Risks
 
 ---
 
-## 1. مقدمه
+## 1. Introduction
 
-### 1.1 هدف
-هدف از این سند، تعیین نیازمندی‌های نرم‌افزاری برای توسعه **پلتفرم دوقلوی دیجیتال فرآیند پلیمریزاسیون** در مجتمع پتروشیمی جم است. این پلتفرم باید فراتر از حسگرهای مجازی ساده، شبیه‌سازی کامل سینتیک واکنش، انتقال حرارت، هیدرودینامیک راکتور و بهینه‌سازی کیفیت محصول (مانند شاخص مذاب، دانسیته، توزیع وزن مولکولی) را در زمان واقعی فراهم آورد.
+### 1.1 Purpose
+The purpose of this document is to specify the software requirements for developing a **polymerization process digital twin platform** at the Jam Petrochemical complex. Beyond simple virtual sensors, this platform must provide, in real time, full simulation of reaction kinetics, heat transfer, reactor hydrodynamics and product quality optimization (such as melt index, density, molecular weight distribution).
 
-### 1.2 دامنه
-- واحدهای پلیمریزاسیون HDPE، LLDPE و PP.
-- یکپارچه‌سازی با DCS، Historian، LIMS و APC.
-- مدل‌سازی هیبریدی (مکانیستیک + یادگیری ماشین).
-- داشبوردهای مدیریتی و مهندسی.
-- بهینه‌سازی بلادرنگ و سناریوسازی What-if.
+### 1.2 Scope
+- HDPE, LLDPE and PP polymerization units.
+- Integration with DCS, Historian, LIMS and APC.
+- Hybrid modeling (mechanistic + machine learning).
+- Management and engineering dashboards.
+- Real-time optimization and What-if scenario analysis.
 
-### 1.3 تعاریف و اختصارات
-| واژه | تعریف |
+### 1.3 Definitions and Abbreviations
+| Term | Definition |
 |------|-------|
-| DT | Digital Twin – دوقلوی دیجیتال |
+| DT | Digital Twin |
 | DCS | Distributed Control System |
 | OPC UA | Open Platform Communications Unified Architecture |
-| MI | Melt Index – شاخص مذاب |
+| MI | Melt Index |
 | MWD | Molecular Weight Distribution |
 | RTO | Real-Time Optimization |
 | APC | Advanced Process Control |
 | FMI/FMU | Functional Mock-up Interface/Unit |
 | MLOps | Machine Learning Operations |
 
-### 1.4 مراجع
-- ISA-95, ISA-88 (استانداردهای یکپارچه‌سازی سیستم‌های تولید)
-- IEC 62443 (امنیت سایبری سیستم‌های کنترل صنعتی)
-- ISO 15746 (دوقلوی دیجیتال)
-- نمونه‌های بین‌المللی: AVEVA Digital Twin, AspenTech Hybrid Models, Siemens COMOS, Honeywell Forge, SEEQ, Cognite Data Fusion
+### 1.4 References
+- ISA-95, ISA-88 (manufacturing systems integration standards)
+- IEC 62443 (cybersecurity of industrial control systems)
+- ISO 15746 (digital twin)
+- International examples: AVEVA Digital Twin, AspenTech Hybrid Models, Siemens COMOS, Honeywell Forge, SEEQ, Cognite Data Fusion
 
 ---
 
-## 2. شرح کلی سیستم
+## 2. System Overview
 
-### 2.1 چشم‌انداز محصول
-پلتفرمی مقیاس‌پذیر و باز که بتواند:
-- داده‌های فرآیندی را با نرخ نمونه‌برداری بالا (تا 1 ثانیه) دریافت کند.
-- مدل‌های سینتیکی دقیق راکتور پلیمریزاسیون را اجرا کند.
-- با استفاده از داده‌های آزمایشگاهی (LIMS) مدل‌ها را کالیبره کند.
-- بهینه‌سازی پارامترهای عملیاتی برای کیفیت هدف را پیشنهاد دهد.
-- قابلیت اتصال به سیستم‌های APC/DCS برای اعمال خودکار نقاط تنظیم را داشته باشد.
+### 2.1 Product Vision
+A scalable and open platform that can:
+- Receive process data at a high sampling rate (down to 1 second).
+- Run accurate kinetic models of the polymerization reactor.
+- Calibrate models using laboratory data (LIMS).
+- Suggest optimized operating parameters for the target quality.
+- Be able to connect to APC/DCS systems for automatic application of setpoints.
 
-### 2.2 کاربران سیستم
-- **مهندس فرآیند**: پایش بلادرنگ، تحلیل سناریو، تنظیم مدل.
-- **اپراتور اتاق کنترل**: هشدارها، پیش‌بینی کیفیت، توصیه‌های عملیاتی.
-- **مدیر تولید**: داشبورد KPI، گزارش‌های کیفیت، تحلیل روند.
-- **واحد IT/OT**: مدیریت دسترسی، یکپارچه‌سازی داده، نگهداری زیرساخت.
+### 2.2 System Users
+- **Process engineer**: real-time monitoring, scenario analysis, model tuning.
+- **Control room operator**: alerts, quality prediction, operational recommendations.
+- **Production manager**: KPI dashboard, quality reports, trend analysis.
+- **IT/OT unit**: access management, data integration, infrastructure maintenance.
 
-### 2.3 محیط عملیاتی
-- سرورهای داخلی پتروشیمی جم (On-Premise) یا ابر خصوصی.
-- سیستم‌عامل لینوکس (ترجیحاً RHEL 8+).
-- Docker/Kubernetes برای استقرار میکروسرویس‌ها.
-- ارتباط امن با شبکه صنعتی (Purdue Model سطح 3.5).
+### 2.3 Operating Environment
+- Jam Petrochemical's internal servers (On-Premise) or a private cloud.
+- Linux operating system (preferably RHEL 8+).
+- Docker/Kubernetes for microservice deployment.
+- Secure connection to the industrial network (Purdue Model level 3.5).
 
-### 2.4 محدودیت‌های طراحی
-- تأخیر پیش‌بینی کیفیت نباید بیش از 30 ثانیه باشد.
-- مدل‌های مکانیستیک باید قابلیت اجرا در CPUهای معمولی را داشته باشند.
-- تمام داده‌ها باید در داخل مرز سازمان باقی بمانند.
-- رعایت الزامات امنیتی و ممیزی.
+### 2.4 Design Constraints
+- Quality prediction latency must not exceed 30 seconds.
+- Mechanistic models must be able to run on ordinary CPUs.
+- All data must remain within the organization's boundary.
+- Compliance with security and audit requirements.
 
-### 2.5 وابستگی‌ها
-- دسترسی به دیتای DCS از طریق OPC UA/DA.
-- اتصال به Historian (مانند PI System یا Aspen InfoPlus.21).
-- اتصال به LIMS برای داده‌های آزمایشگاهی.
-- API سیستم APC موجود.
+### 2.5 Dependencies
+- Access to DCS data via OPC UA/DA.
+- Connection to Historian (such as PI System or Aspen InfoPlus.21).
+- Connection to LIMS for laboratory data.
+- API of the existing APC system.
 
 ---
 
-## 3. الزامات عملکردی
+## 3. Functional Requirements
 
-### FR-1: دریافت و یکپارچه‌سازی داده‌ها
-| شناسه | نیازمندی | اولویت |
+### FR-1: Data Acquisition and Integration
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-1.1 | سیستم باید از پروتکل OPC UA با امنیت Sign & Encrypt پشتیبانی کند. | ضروری |
-| FR-1.2 | پشتیبانی از MQTT/Sparkplug B برای داده‌های IoT. | مطلوب |
-| FR-1.3 | اتصال به Historian با REST API یا SDK برای خواندن داده‌های تاریخی. | ضروری |
-| FR-1.4 | جمع‌آوری داده‌های آزمایشگاهی (LIMS) به صورت فایل CSV/Excel یا API. | ضروری |
-| FR-1.5 | اعتبارسنجی داده‌ها: محدوده فیزیکی، نرخ تغییر، شناسایی Outlier. | ضروری |
+| FR-1.1 | The system must support the OPC UA protocol with Sign & Encrypt security. | Essential |
+| FR-1.2 | Support for MQTT/Sparkplug B for IoT data. | Desirable |
+| FR-1.3 | Connection to the Historian via REST API or SDK to read historical data. | Essential |
+| FR-1.4 | Collection of laboratory data (LIMS) as CSV/Excel files or via API. | Essential |
+| FR-1.5 | Data validation: physical range, rate of change, outlier detection. | Essential |
 
-**نمونه کد سنتتیک (اتصال OPC UA):**
+**Synthetic code sample (OPC UA connection):**
 ```python
 from opcua import Client
 import ssl
@@ -117,21 +117,21 @@ temp = node.get_value()
 print(f"Reactor Temp: {temp}°C")
 ```
 
-### FR-2: حسگرهای مجازی (Soft Sensors)
-| شناسه | نیازمندی | اولویت |
+### FR-2: Virtual Sensors (Soft Sensors)
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-2.1 | توسعه مدل‌های حسگر مجازی برای متغیرهای کیفی: MI، دانسیته، نسبت مذاب، کسر کوپلیمر. | ضروری |
-| FR-2.2 | استفاده از روش‌های PLS، PCA، Gaussian Process و شبکه‌های عصبی. | ضروری |
-| FR-2.3 | به‌روزرسانی مدل‌ها به صورت دوره‌ای یا بر اساس خطای پیش‌بینی. | ضروری |
-| FR-2.4 | ارزیابی عملکرد با R²، RMSE و MAPE روی داده‌های تست. | ضروری |
+| FR-2.1 | Develop virtual sensor models for quality variables: MI, density, melt ratio, copolymer fraction. | Essential |
+| FR-2.2 | Use PLS, PCA, Gaussian Process and neural network methods. | Essential |
+| FR-2.3 | Update models periodically or based on prediction error. | Essential |
+| FR-2.4 | Evaluate performance with R², RMSE and MAPE on test data. | Essential |
 
-**نمونه کد سنتتیک (مدل PLS):**
+**Synthetic code sample (PLS model):**
 ```python
 from sklearn.cross_decomposition import PLSRegression
 import numpy as np
 
-# X_train: دمای راکتور، فشار، نسبت هیدروژن/اتیلن، خوراک کومونومر
-# y_train: شاخص مذاب (MI)
+# X_train: reactor temperature, pressure, hydrogen/ethylene ratio, comonomer feed
+# y_train: melt index (MI)
 model = PLSRegression(n_components=4, scale=True)
 model.fit(X_train, y_train)
 
@@ -139,16 +139,16 @@ def predict_mi(X_new):
     return model.predict(X_new)[0][0]
 ```
 
-### FR-3: مدل مکانیستیک پلیمریزاسیون
-| شناسه | نیازمندی | اولویت |
+### FR-3: Mechanistic Polymerization Model
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-3.1 | مدل سینتیکی جامع برای پلیمریزاسیون اتیلن و پروپیلن (کاتالیزور زیگلر-ناتا یا متالوسن). | ضروری |
-| FR-3.2 | شبیه‌سازی توزیع وزن مولکولی (MWD) و توزیع ترکیب کوپلیمر (CCD). | ضروری |
-| FR-3.3 | مدل انتقال حرارت راکتور (جکت، کندانسور) و هیدرودینامیک فازها. | ضروری |
-| FR-3.4 | حل معادلات ODE با روش‌های عددی پایدار (LSODA, BDF). | ضروری |
-| FR-3.5 | قابلیت صادرات و واردات مدل به فرمت FMU/FMI برای هم‌شبیه‌سازی. | مطلوب |
+| FR-3.1 | Comprehensive kinetic model for ethylene and propylene polymerization (Ziegler-Natta or metallocene catalyst). | Essential |
+| FR-3.2 | Simulation of molecular weight distribution (MWD) and copolymer composition distribution (CCD). | Essential |
+| FR-3.3 | Reactor heat transfer model (jacket, condenser) and phase hydrodynamics. | Essential |
+| FR-3.4 | Solving ODEs with stable numerical methods (LSODA, BDF). | Essential |
+| FR-3.5 | Ability to export and import models in FMU/FMI format for co-simulation. | Desirable |
 
-**نمونه کد سنتتیک (سینتیک ساده پلیمریزاسیون):**
+**Synthetic code sample (simple polymerization kinetics):**
 ```python
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -166,14 +166,14 @@ def kinetics(t, y, params):
 sol = solve_ivp(kinetics, [0, 3600], [5.0, 0.01, 343], args=(params,), method='LSODA')
 ```
 
-### FR-4: مدل هیبریدی (مکانیستیک + ML)
-| شناسه | نیازمندی | اولویت |
+### FR-4: Hybrid Model (Mechanistic + ML)
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-4.1 | ترکیب مدل سینتیکی با مدل خطای یادگیری ماشین (Residual Learning). | ضروری |
-| FR-4.2 | استفاده از شبکه‌های عصبی برای تصحیح پارامترهای سینتیکی به صورت آنلاین. | مطلوب |
-| FR-4.3 | ذخیره‌سازی نسخه‌های مختلف مدل و مدیریت چرخه حیات مدل (MLOps). | ضروری |
+| FR-4.1 | Combine the kinetic model with a machine learning error model (Residual Learning). | Essential |
+| FR-4.2 | Use neural networks to correct kinetic parameters online. | Desirable |
+| FR-4.3 | Store different model versions and manage the model lifecycle (MLOps). | Essential |
 
-**نمونه کد سنتتیک (تصحیح خطا):**
+**Synthetic code sample (error correction):**
 ```python
 import torch
 import torch.nn as nn
@@ -192,23 +192,23 @@ class ResidualCorrector(nn.Module):
 # y_hybrid = y_mechanistic + residual_model(X)
 ```
 
-### FR-5: شبیه‌سازی و پیش‌بینی بلادرنگ
-| شناسه | نیازمندی | اولویت |
+### FR-5: Real-Time Simulation and Prediction
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-5.1 | اجرای مدل در بازه‌های زمانی قابل تنظیم (مثلاً هر 1 دقیقه). | ضروری |
-| FR-5.2 | پیش‌بینی کیفیت محصول 30 دقیقه تا 2 ساعت آینده. | ضروری |
-| FR-5.3 | تشخیص انحراف فرآیند و هشدار زودهنگام. | ضروری |
-| FR-5.4 | شبیه‌سازی What-if با تغییر پارامترهای ورودی. | ضروری |
+| FR-5.1 | Run the model at configurable intervals (e.g., every 1 minute). | Essential |
+| FR-5.2 | Predict product quality 30 minutes to 2 hours ahead. | Essential |
+| FR-5.3 | Detect process deviation and provide early warning. | Essential |
+| FR-5.4 | What-if simulation by changing input parameters. | Essential |
 
-### FR-6: بهینه‌سازی کیفیت محصول
-| شناسه | نیازمندی | اولویت |
+### FR-6: Product Quality Optimization
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-6.1 | بهینه‌سازی نقاط تنظیم (H2/C2، دمای راکتور، خوراک کومونومر) برای دستیابی به MI هدف. | ضروری |
-| FR-6.2 | الگوریتم‌های بهینه‌سازی غیرخطی (SQP، GA، PSO) با قیود عملیاتی. | ضروری |
-| FR-6.3 | ارائه توصیه‌ها به اپراتور یا ارسال مستقیم به APC. | مطلوب |
-| FR-6.4 | محاسبه سود اقتصادی هر سناریو. | مطلوب |
+| FR-6.1 | Optimize setpoints (H2/C2, reactor temperature, comonomer feed) to achieve the target MI. | Essential |
+| FR-6.2 | Nonlinear optimization algorithms (SQP, GA, PSO) with operational constraints. | Essential |
+| FR-6.3 | Provide recommendations to the operator or send directly to the APC. | Desirable |
+| FR-6.4 | Calculate the economic profit of each scenario. | Desirable |
 
-**نمونه کد سنتتیک (بهینه‌سازی MI):**
+**Synthetic code sample (MI optimization):**
 ```python
 from scipy.optimize import minimize
 
@@ -222,64 +222,64 @@ res = minimize(objective, u0, method='SLSQP', bounds=bounds)
 optimal_setpoints = res.x
 ```
 
-### FR-7: سناریوسازی و تحلیل What-if
-| شناسه | نیازمندی | اولویت |
+### FR-7: Scenario Building and What-if Analysis
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-7.1 | امکان تغییر متغیرهای ورودی به صورت دستی یا اسلایدر. | ضروری |
-| FR-7.2 | اجرای موازی چندین سناریو و مقایسه نتایج. | ضروری |
-| FR-7.3 | ذخیره‌سازی سناریوها برای استفاده مجدد. | ضروری |
+| FR-7.1 | Ability to change input variables manually or via slider. | Essential |
+| FR-7.2 | Run multiple scenarios in parallel and compare results. | Essential |
+| FR-7.3 | Save scenarios for reuse. | Essential |
 
-### FR-8: تشخیص ناهنجاری و هشدار
-| شناسه | نیازمندی | اولویت |
+### FR-8: Anomaly Detection and Alerting
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-8.1 | تشخیص ناهنجاری با Isolation Forest، LSTM-AE یا PCA. | ضروری |
-| FR-8.2 | ارسال هشدار از طریق ایمیل، پیامک یا اعلان داشبورد. | ضروری |
-| FR-8.3 | تعیین سطح هشدار (Info, Warning, Critical). | ضروری |
+| FR-8.1 | Anomaly detection with Isolation Forest, LSTM-AE or PCA. | Essential |
+| FR-8.2 | Send alerts via email, SMS or dashboard notification. | Essential |
+| FR-8.3 | Define alert levels (Info, Warning, Critical). | Essential |
 
-### FR-9: داشبورد و گزارش‌گیری
-| شناسه | نیازمندی | اولویت |
+### FR-9: Dashboard and Reporting
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-9.1 | نمایش روندهای بلادرنگ متغیرهای اصلی و کیفیت پیش‌بینی‌شده. | ضروری |
-| FR-9.2 | نمودارهای توزیع وزن مولکولی و ترکیب کوپلیمر. | ضروری |
-| FR-9.3 | گزارش‌های روزانه، هفتگی و ماهانه کیفیت. | ضروری |
-| FR-9.4 | خروجی PDF/Excel. | ضروری |
+| FR-9.1 | Display real-time trends of key variables and predicted quality. | Essential |
+| FR-9.2 | Molecular weight distribution and copolymer composition charts. | Essential |
+| FR-9.3 | Daily, weekly and monthly quality reports. | Essential |
+| FR-9.4 | PDF/Excel export. | Essential |
 
-### FR-10: مدیریت کاربران و امنیت
-| شناسه | نیازمندی | اولویت |
+### FR-10: User Management and Security
+| ID | Requirement | Priority |
 |-------|-----------|--------|
-| FR-10.1 | احراز هویت با Active Directory یا LDAP. | ضروری |
-| FR-10.2 | کنترل دسترسی مبتنی بر نقش (RBAC). | ضروری |
-| FR-10.3 | ثبت تمام رویدادها (Audit Log) با مهر زمانی. | ضروری |
-| FR-10.4 | رمزنگاری ارتباطات TLS 1.3. | ضروری |
+| FR-10.1 | Authentication with Active Directory or LDAP. | Essential |
+| FR-10.2 | Role-based access control (RBAC). | Essential |
+| FR-10.3 | Logging of all events (Audit Log) with timestamps. | Essential |
+| FR-10.4 | TLS 1.3 communication encryption. | Essential |
 
 ---
 
-## 4. الزامات غیرعملکردی
+## 4. Non-Functional Requirements
 
-| شناسه | دسته | نیازمندی |
+| ID | Category | Requirement |
 |-------|------|----------|
-| NFR-1 | کارایی | تأخیر پیش‌بینی کیفیت ≤ 30 ثانیه |
-| NFR-2 | کارایی | توان پردازش 5000 تگ با نرخ 1 ثانیه |
-| NFR-3 | دسترس‌پذیری | 99.9% در طول دوره عملیات |
-| NFR-4 | مقیاس‌پذیری | افزایش ظرفیت با افزودن Node بدون توقف |
-| NFR-5 | امنیت | انطباق با IEC 62443-3-3 سطح SL2 |
-| NFR-6 | نگهداری | مستندسازی کامل API و مدل‌ها |
-| NFR-7 | قابلیت اطمینان | MTBF ≥ 8760 ساعت |
-| NFR-8 | بازیابی | RPO ≤ 5 دقیقه، RTO ≤ 15 دقیقه |
+| NFR-1 | Performance | Quality prediction latency ≤ 30 seconds |
+| NFR-2 | Performance | Processing throughput of 5000 tags at 1-second rate |
+| NFR-3 | Availability | 99.9% during the operating period |
+| NFR-4 | Scalability | Capacity increase by adding nodes without downtime |
+| NFR-5 | Security | Compliance with IEC 62443-3-3 level SL2 |
+| NFR-6 | Maintainability | Complete documentation of API and models |
+| NFR-7 | Reliability | MTBF ≥ 8760 hours |
+| NFR-8 | Recovery | RPO ≤ 5 minutes, RTO ≤ 15 minutes |
 
 ---
 
-## 5. الزامات داده‌ای
+## 5. Data Requirements
 
-### 5.1 منابع داده
-| منبع | پروتکل | نرخ | توضیحات |
+### 5.1 Data Sources
+| Source | Protocol | Rate | Description |
 |------|--------|-----|---------|
-| DCS | OPC UA | 1s | دما، فشار، جریان، سطح |
-| Historian | REST/SDK | 1min | داده‌های تاریخی |
-| LIMS | CSV/API | 2-4h | نتایج آزمایشگاهی MI، دانسیته |
-| APC | OPC UA/API | 30s | نقاط تنظیم و وضعیت |
+| DCS | OPC UA | 1s | Temperature, pressure, flow, level |
+| Historian | REST/SDK | 1min | Historical data |
+| LIMS | CSV/API | 2-4h | Laboratory results for MI, density |
+| APC | OPC UA/API | 30s | Setpoints and status |
 
-### 5.2 مدل داده
+### 5.2 Data Model
 ```sql
 CREATE TABLE process_data (
     ts TIMESTAMPTZ NOT NULL,
@@ -300,17 +300,17 @@ CREATE TABLE quality_predictions (
 
 ---
 
-## 6. الزامات رابط کاربری و API
+## 6. User Interface and API Requirements
 
-### 6.1 رابط کاربری
-- داشبورد واکنش‌گرا (React/Angular) با نمودارهای Plotly/D3.
-- نمایش P&ID ساده‌شده با مقادیر زنده.
-- اسلایدرهای سناریوسازی.
+### 6.1 User Interface
+- Responsive dashboard (React/Angular) with Plotly/D3 charts.
+- Simplified P&ID display with live values.
+- Scenario-building sliders.
 
 ### 6.2 API
-- RESTful API با مستندات OpenAPI 3.0.
-- WebSocket برای داده‌های بلادرنگ.
-- نمونه:
+- RESTful API with OpenAPI 3.0 documentation.
+- WebSocket for real-time data.
+- Example:
 ```
 GET /api/v1/predict/{unit}/quality?horizon=60
 POST /api/v1/whatif
@@ -323,7 +323,7 @@ POST /api/v1/whatif
 
 ---
 
-## 7. معماری پیشنهادی
+## 7. Proposed Architecture
 
 ```mermaid
 graph TD
@@ -342,30 +342,30 @@ graph TD
     M --> N[Web UI]
 ```
 
-- **استقرار**: Kubernetes برای مقیاس‌پذیری، هر سرویس در کانتینر جدا.
-- **ذخیره‌سازی**: TimescaleDB یا InfluxDB برای سری زمانی، PostgreSQL برای داده‌های مرجع.
-- **مدیریت مدل**: MLflow یا DVC برای نسخه‌بندی.
+- **Deployment**: Kubernetes for scalability, each service in a separate container.
+- **Storage**: TimescaleDB or InfluxDB for time series, PostgreSQL for reference data.
+- **Model management**: MLflow or DVC for versioning.
 
 ---
 
-## 8. بنچمارک بین‌المللی و درس‌آموخته‌ها
+## 8. International Benchmark and Lessons Learned
 
-بر اساس تحلیل پلتفرم‌های جهانی، ویژگی‌های زیر به این SRS اضافه شدند:
+Based on an analysis of global platforms, the following features were added to this SRS:
 
-| پلتفرم مرجع | ویژگی کلیدی | افزوده به SRS |
+| Reference platform | Key feature | Added to SRS |
 |-------------|-------------|---------------|
-| **AVEVA Digital Twin** | مدل‌های FMI/FMU و یکپارچه‌سازی با شبیه‌ساز | FR-3.5 صادرات FMU |
-| **AspenTech Hybrid Models** | ترکیب مدل‌های سینتیکی با ML | FR-4 مدل هیبریدی |
-| **Siemens COMOS** | مدیریت چرخه حیات دارایی | FR-10 مدیریت دارایی (اختیاری) |
-| **Honeywell Forge** | هشدار پیش‌بینانه و RTO بلادرنگ | FR-6 بهینه‌سازی |
-| **Cognite Data Fusion** | مدل داده صنعتی و دسترسی به داده‌های تاریخی | NFR-6 و مدل داده |
-| **SEEQ** | تحلیل داده و کار با Historian | FR-1.3 اتصال Historian |
+| **AVEVA Digital Twin** | FMI/FMU models and simulator integration | FR-3.5 FMU export |
+| **AspenTech Hybrid Models** | Combining kinetic models with ML | FR-4 hybrid model |
+| **Siemens COMOS** | Asset lifecycle management | FR-10 asset management (optional) |
+| **Honeywell Forge** | Predictive alerting and real-time RTO | FR-6 optimization |
+| **Cognite Data Fusion** | Industrial data model and access to historical data | NFR-6 and data model |
+| **SEEQ** | Data analysis and working with Historian | FR-1.3 Historian connection |
 
 ---
 
-## 9. نمونه کدهای سنتتیک
+## 9. Synthetic Code Samples
 
-### 9.1 سرویس کالیبراسیون مدل با فیلتر کالمن گروهی (EnKF)
+### 9.1 Model Calibration Service with Ensemble Kalman Filter (EnKF)
 ```python
 import numpy as np
 
@@ -391,7 +391,7 @@ def enkf_update(ensemble, observation, R):
     return ensemble_analysis
 ```
 
-### 9.2 پردازش جریان داده با Kafka
+### 9.2 Data Stream Processing with Kafka
 ```python
 from kafka import KafkaProducer, KafkaConsumer
 import json
@@ -414,7 +414,7 @@ for message in consumer:
     handle_prediction(message.value)
 ```
 
-### 9.3 تشخیص ناهنجاری با Isolation Forest
+### 9.3 Anomaly Detection with Isolation Forest
 ```python
 from sklearn.ensemble import IsolationForest
 
@@ -426,7 +426,7 @@ def is_anomaly(x_new):
     return score < -0.05  # threshold
 ```
 
-### 9.4 API پیش‌بینی کیفیت (FastAPI)
+### 9.4 Quality Prediction API (FastAPI)
 ```python
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -446,7 +446,7 @@ async def predict_quality(req: QualityRequest):
         raise HTTPException(status_code=500, detail=str(e))
 ```
 
-### 9.5 شبیه‌سازی و سناریوسازی موازی
+### 9.5 Parallel Simulation and Scenario Building
 ```python
 from concurrent.futures import ThreadPoolExecutor
 
@@ -470,33 +470,33 @@ with ThreadPoolExecutor(max_workers=3) as executor:
 
 ---
 
-## 10. پذیرش و تست
+## 10. Acceptance and Testing
 
-### 10.1 معیارهای پذیرش
-- خطای پیش‌بینی MI روی داده‌های تست کمتر از 5% MAPE.
-- تأخیر سیستم از دریافت داده تا نمایش پیش‌بینی کمتر از 30 ثانیه در 95% موارد.
-- تحمل خطا: از کار افتادن یک سرویس، خللی در کل سیستم ایجاد نکند.
-- تست نفوذ مطابق چک‌لیست IEC 62443.
+### 10.1 Acceptance Criteria
+- MI prediction error on test data below 5% MAPE.
+- System latency from data reception to prediction display below 30 seconds in 95% of cases.
+- Fault tolerance: failure of one service must not disrupt the whole system.
+- Penetration testing according to the IEC 62443 checklist.
 
-### 10.2 سناریوهای تست
-| شناسه | تست | انتظار |
+### 10.2 Test Scenarios
+| ID | Test | Expectation |
 |-------|-----|--------|
-| T-1 | تغییر ناگهانی دمای راکتور | هشدار در کمتر از 10 ثانیه |
-| T-2 | داده از دست رفته از DCS | استفاده از آخرین مقدار معتبر و اعلام هشدار |
-| T-3 | سناریوی What-if با تغییر کومونومر | نمایش پیش‌بینی کیفیت جدید |
-| T-4 | بهینه‌سازی برای MI هدف | ارائه نقاط تنظیم در محدوده مجاز |
+| T-1 | Sudden change in reactor temperature | Alert in under 10 seconds |
+| T-2 | Missing data from DCS | Use the last valid value and raise an alert |
+| T-3 | What-if scenario with comonomer change | Display the new quality prediction |
+| T-4 | Optimization for target MI | Provide setpoints within the allowed range |
 
 ---
 
-## 11. ریسک‌ها
+## 11. Risks
 
-| ریسک | احتمال | تأثیر | راهکار |
+| Risk | Probability | Impact | Mitigation |
 |------|--------|-------|--------|
-| عدم تطابق مدل سینتیکی با واقعیت | متوسط | زیاد | کالیبراسیون دوره‌ای با داده LIMS و استفاده از مدل هیبریدی |
-| تأخیر شبکه OPC UA | کم | متوسط | استفاده از بافر محلی و بروکر Kafka |
-| مقاومت اپراتور در پذیرش سیستم | متوسط | متوسط | آموزش و نمایش ارزش افزوده |
-| تغییر گرید محصول | زیاد | کم | طراحی مدل برای چند گرید |
+| Kinetic model mismatch with reality | Medium | High | Periodic calibration with LIMS data and use of a hybrid model |
+| OPC UA network delay | Low | Medium | Use of a local buffer and Kafka broker |
+| Operator resistance to adopting the system | Medium | Medium | Training and demonstrating added value |
+| Product grade change | High | Low | Design the model for multiple grades |
 
 ---
 
-**پایان سند**.
+**End of document**.
