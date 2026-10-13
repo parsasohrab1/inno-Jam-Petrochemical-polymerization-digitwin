@@ -104,6 +104,9 @@ class Simulator:
             await asyncio.to_thread(market.tick)
             if self.tick % 3 == 0:
                 await asyncio.to_thread(commercial.update_from_plant)
+            if self.tick % 10 == 0:
+                from app.services import qc
+                await asyncio.to_thread(qc.scan_live)
             if self.tick % 5 == 0:
                 findings = await asyncio.to_thread(notifications.scan)
                 await manager.broadcast({"type": "notifications",

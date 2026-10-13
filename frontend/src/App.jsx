@@ -14,32 +14,38 @@ import {
 } from "./views/monitoring.jsx";
 import { Benchmark, DataCatalog, Integrations } from "./views/system.jsx";
 import { GradeCatalog, QualityOptimization } from "./views/quality.jsx";
+import { ImprovementView, LotsView, NcrView, QualityCockpit, SpcView } from "./views/qc.jsx";
 
 const TREND_LEN = 120;
 
 const NAV = [
   {
-    group: "کیفیت پلیمر", items: [
-      ["qualityopt", "بهینه‌سازی کیفیت", "◆"],
-      ["gradecatalog", "کاتالوگ گریدها", "≡"],
+    group: "کنترل کیفیت محصول", items: [
+      ["qc", "کاکپیت کیفیت", "◆"],
+      ["spc", "کارت‌های کنترل (SPC)", "∿"],
+      ["lots", "لات‌ها و ترخیص کیفی", "▣"],
+      ["ncr", "عدم انطباق و CAPA", "⚑"],
     ],
   },
   {
-    group: "پایش", items: [
-      ["dashboard", "داشبورد", "▤"],
+    group: "بهبود کیفیت محصول", items: [
+      ["improve", "برنامه بهبود کیفیت", "↗"],
+      ["qualityopt", "بهینه‌سازی کیفیت گرید", "◎"],
+      ["moo", "بهینه‌ساز چندهدفه", "✦"],
+      ["rto", "بهینه‌سازی بلادرنگ", "⚙"],
+      ["quality", "پیش‌بینی کیفیت", "◈"],
+      ["gradecatalog", "کاتالوگ گریدها", "≡"],
+      ["advisor", "تصمیم‌یار عملیاتی", "☑"],
+    ],
+  },
+  {
+    group: "پایش فرایند", items: [
+      ["dashboard", "داشبورد فرایند", "▤"],
       ["monitoring", "پایش بلادرنگ", "◉"],
       ["process", "داده‌های فرایندی", "≣"],
       ["sensors", "سنسورها", "⏲"],
       ["machinery", "ماشین‌آلات سه‌بعدی", "⬢"],
-      ["quality", "پیش‌بینی کیفیت", "◈"],
-    ],
-  },
-  {
-    group: "هوش فرایند", items: [
-      ["rto", "بهینه‌سازی بلادرنگ", "⚙"],
-      ["moo", "بهینه‌ساز چندهدفه", "✦"],
       ["simulator", "شبیه‌ساز / دوقلوی دیجیتال", "⟳"],
-      ["advisor", "تصمیم‌یار عملیاتی", "☑"],
       ["control", "کنترل واحد", "⎉"],
     ],
   },
@@ -65,7 +71,8 @@ export default function App() {
   const [units, setUnits] = useState([]);
   const [unit, setUnit] = useState(null);
   const [meta, setMeta] = useState(null);
-  const [view, setView] = useState("qualityopt");
+  const [view, setView] = useState("qc");
+  const [focus, setFocus] = useState(null);
   const [health, setHealth] = useState(null);
   const [notifCount, setNotifCount] = useState(0);
   const [alertBump, setAlertBump] = useState(0);
@@ -110,26 +117,32 @@ export default function App() {
     return () => ws.close();
   }, [unit]);
 
+  const go = (v, f = null) => {
+    if (f?.unit && f.unit !== unit) setUnit(f.unit);
+    setFocus(f);
+    setView(v);
+  };
+
   const snap = unit ? snaps.current[unit] : null;
   const trend = useMemo(() => [...(trends.current[unit] || [])], [unit, snap]);
   const sev = snap?.anomaly?.severity || "ok";
 
   if (!unit) return <div style={{ padding: 40 }}>در حال بارگذاری…</div>;
 
-  const props = { unit, snap, meta, trend };
+  const props = { unit, snap, meta, trend, go, focus };
 
   return (
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
           <div className="t">پتروشیمی جم</div>
-          <div className="s">پلتفرم دوقلوی دیجیتال فرآیند پلیمریزاسیون · نسخه {health?.version ?? "—"}</div>
+          <div className="s">کنترل و بهبود کیفیت محصولات پلیمری · دوقلوی دیجیتال فرآیند · نسخه {health?.version ?? "—"}</div>
         </div>
         {NAV.map((g) => (
           <div className="nav-group" key={g.group}>
             <div className="h">{g.group}</div>
             {g.items.map(([id, label, ico]) => (
-              <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => setView(id)}>
+              <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => go(id)}>
                 <span className="ico">{ico}</span>
                 <span>{label}</span>
                 {id === "notifications" && notifCount > 0 && <span className="badge">{notifCount}</span>}
@@ -156,6 +169,11 @@ export default function App() {
           </select>
         </div>
 
+        {view === "qc" && <QualityCockpit {...props} />}
+        {view === "spc" && <SpcView {...props} />}
+        {view === "lots" && <LotsView {...props} />}
+        {view === "ncr" && <NcrView {...props} />}
+        {view === "improve" && <ImprovementView {...props} />}
         {view === "qualityopt" && <QualityOptimization {...props} />}
         {view === "gradecatalog" && <GradeCatalog {...props} />}
         {view === "dashboard" && <Dashboard {...props} />}

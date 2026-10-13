@@ -7,8 +7,8 @@ import { usePoll } from "../lib/hooks.js";
 const ST_FA = { green: "در محدوده", orange: "مرزی", red: "خارج از محدوده" };
 
 /* ================================================================= Quality optimisation */
-export function QualityOptimization({ unit }) {
-  const [grade, setGrade] = useState(null);
+export function QualityOptimization({ unit, focus }) {
+  const [grade, setGrade] = useState(focus?.unit === unit ? focus?.grade ?? null : null);
   const { data, reload } = usePoll(() => api.qualityWorkspace(unit, grade), [unit, grade], 8000);
   const [opt, setOpt] = useState(null);
   const [busy, setBusy] = useState(false);

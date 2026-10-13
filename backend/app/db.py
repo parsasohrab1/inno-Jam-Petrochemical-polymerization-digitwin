@@ -121,6 +121,27 @@ class IntegrationEvent(Base):
     status: Mapped[str] = mapped_column(String(16), default="queued")
 
 
+class NonConformance(Base):
+    """Quality non-conformance record / CAPA (ISO 9001 §10.2)."""
+    __tablename__ = "non_conformances"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    signature: Mapped[str] = mapped_column(String(96), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    unit: Mapped[str] = mapped_column(String(16), index=True)
+    grade: Mapped[str] = mapped_column(String(24), default="-")
+    lot_id: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
+    ntype: Mapped[str] = mapped_column(String(24), default="manual")
+    severity: Mapped[str] = mapped_column(String(16), default="warning")
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(String(800), default="")
+    root_cause: Mapped[list] = mapped_column(JSON, default=list)
+    actions: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open|investigating|closed
+    owner_role: Mapped[str] = mapped_column(String(32), default="operator")
+    closed_ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closure_note: Mapped[str | None] = mapped_column(String(400), nullable=True)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -160,6 +181,6 @@ def record_audit(actor: str, action: str, detail: dict | None = None) -> None:
 
 __all__ = [
     "Base", "ProcessData", "QualityPrediction", "AnomalyEvent", "Scenario",
-    "LabResult", "AuditLog", "Notification", "IntegrationEvent", "engine",
+    "LabResult", "AuditLog", "Notification", "IntegrationEvent", "NonConformance", "engine",
     "SessionLocal", "init_db", "session_scope", "record_audit", "utcnow", "select",
 ]

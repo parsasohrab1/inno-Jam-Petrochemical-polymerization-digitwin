@@ -47,6 +47,22 @@ export const api = {
   transitionOptimize: (unit, to_grade, from_grade, window_min, apply = false) =>
     post("/transition/optimize", { unit, to_grade, from_grade, window_min, apply }),
 
+  // --- quality control & improvement ---------------------------
+  qcOverview: (u) => j(`/qc/overview${u ? `?unit=${u}` : ""}`),
+  qcControlChart: (u, grade, metric = "mfr", n = 40) =>
+    j(`/qc/control-chart?unit=${u}&grade=${encodeURIComponent(grade)}&metric=${metric}&n=${n}`),
+  qcLots: (q = "") => j(`/qc/lots${q}`),
+  qcSetDisposition: (id, disposition, note) =>
+    j(`/qc/lots/${id}/disposition`, { method: "PUT", body: JSON.stringify({ disposition, note, by: "quality_manager" }) }),
+  qcPareto: (u) => j(`/qc/pareto${u ? `?unit=${u}` : ""}`),
+  qcImprovement: (u) => j(`/qc/improvement${u ? `?unit=${u}` : ""}`),
+  qcLabCorrelation: (u) => j(`/qc/lab-correlation${u ? `?unit=${u}` : ""}`),
+  qcNcr: (q = "") => j(`/qc/ncr${q}`),
+  qcNcrUpdate: (id, status, note) =>
+    j(`/qc/ncr/${id}`, { method: "PATCH", body: JSON.stringify({ status, note }) }),
+  qcNcrCreate: (payload) => post("/qc/ncr", payload),
+  qcScan: () => post("/qc/scan"),
+
   // --- quality optimisation ------------------------------------
   grades: (q = "") => j(`/grades${q}`),
   gradeSheet: (k) => j(`/grades/${encodeURIComponent(k)}`),

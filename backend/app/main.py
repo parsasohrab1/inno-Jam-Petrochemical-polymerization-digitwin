@@ -32,8 +32,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     with contextlib.suppress(Exception):
         from app.services.commercial import commercial
         from app.services.notifications import notifications
+        from app.services import qc
+        qc.seed_ncrs()
         commercial.update_from_plant()
         notifications.scan()
+        qc.scan_live()
     if settings.simulator_enabled:
         simulator.start()
     try:

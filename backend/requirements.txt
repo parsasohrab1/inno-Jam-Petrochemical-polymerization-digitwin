@@ -10,3 +10,4 @@ python-multipart==0.0.20
 httpx==0.28.1
 joblib==1.4.2
 cryptography>=44,<51
+asyncua>=1.1.8,<2
