@@ -72,8 +72,8 @@ export function TrlView() {
             </div>
           </div>
           <div className="row">
-            <button disabled={busy} onClick={() => start(true)}>اعتبارسنجی سریع (~۶ دقیقه)</button>
-            <button className="primary" disabled={busy} onClick={() => start(false)}>اعتبارسنجی کامل (~۱۵ دقیقه)</button>
+            <button disabled={busy} onClick={() => start(true)}>اعتبارسنجی سریع (~۳ دقیقه)</button>
+            <button className="primary" disabled={busy} onClick={() => start(false)}>اعتبارسنجی کامل (~۶ دقیقه)</button>
           </div>
         </div>
 
@@ -91,6 +91,9 @@ export function TrlView() {
           </div>
         )}
         {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
+        <p className="hint" style={{ marginTop: 6 }}>
+          اجرای «سریع» فقط آزمون دودی است و گزارش رسمی را تغییر نمی‌دهد؛ سطح TRL از آخرین اجرای <b>کامل</b> محاسبه می‌شود.
+        </p>
         <p className="hint" style={{ marginTop: 10 }}>{trl.scope_note_fa}</p>
       </Card>
 

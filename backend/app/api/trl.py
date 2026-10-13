@@ -25,7 +25,11 @@ def _run(quick: bool) -> None:
             _state["progress"].append({"id": cid, "i": i, "n": n, "t": time.time()})
 
         rep = Harness(quick=quick, progress=prog).run()
-        save_report(rep)
+        # a quick (reduced-sample) run is a smoke test: it must not replace the official
+        # full-run evidence the TRL level is computed from
+        from app.validation.run import report_path
+        out = report_path().with_name("validation_report_quick.json") if quick else None
+        save_report(rep, out)
         _state.update(passed=rep["summary"]["passed"], failed=rep["summary"]["failed"], error=None)
     except Exception as exc:  # pragma: no cover
         _state["error"] = f"{type(exc).__name__}: {exc}"

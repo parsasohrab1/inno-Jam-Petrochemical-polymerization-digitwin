@@ -16,6 +16,7 @@ htmlcov/
 backend/data/*.db
 backend/artifacts/*.joblib
 backend/artifacts/*.pkl
+backend/artifacts/validation_report*.json
 
 # Node / frontend
 node_modules/

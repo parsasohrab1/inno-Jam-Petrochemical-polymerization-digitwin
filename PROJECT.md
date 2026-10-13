@@ -11,6 +11,8 @@ FastAPI service, a synthetic DCS feed, and a React dashboard.
 ├── docs/
 │   ├── ARCHITECTURE.md           how the pieces fit together
 │   ├── BENCHMARK.md              international benchmark + gaps closed
+│   ├── TRL_ASSESSMENT.md         TRL ladder generated from validation evidence
+│   ├── validation/               validation_report.json (the evidence)
 │   ├── PATENT_LANDSCAPE.md       prior-art scan for JAM-DT-001 / -002
 │   ├── INVENTION_DISCLOSURE_JAM-DT-001.md   (confidential) grade transition
 │   ├── INVENTION_DISCLOSURE_JAM-DT-002.md   (confidential) energy-economic MOO
@@ -21,15 +23,20 @@ FastAPI service, a synthetic DCS feed, and a React dashboard.
 │   │   ├── catalog.py            sensors, 3D equipment, energy carriers, market, CRM
 │   │   ├── models/               mechanistic, soft_sensor, hybrid, anomaly
 │   │   ├── services/             digital_twin, optimizer, simulator, scenarios,
-│   │   │                         live_metrics, moo, advisor, notifications,
+│   │   │                         live_metrics, moo, advisor, notifications, qc, quality,
 │   │   │                         energy attribution, market, commercial, sales, integrations
+│   │   ├── grades.py             35-grade spec-sheet catalogue (synthetic)
+│   │   ├── ingestion/            OPC UA client, FR-1.5 tag validation, DCS emulator
+│   │   ├── validation/           TRL-5 validation harness (23 checks)
+│   │   ├── trl.py                TRL 1-9 evaluator computed from the evidence
 │   │   ├── security/ipvault.py   at-rest encryption for the IP zone
 │   │   ├── proprietary/          SEALED module (JAM-DT-001) — ciphertext only
 │   │   └── api/                  REST + WebSocket routes
 │   ├── tools/ipvault.py          seal / unseal / status CLI
 │   └── tests/
 ├── frontend/                     Vite + React + Recharts dashboard
-└── docker-compose.yml            backend + dashboard, self-contained
+├── .github/workflows/ci.yml      ruff + pytest + quick validation + frontend build
+└── docker-compose.yml            backend + dashboard + emulated DCS, with healthchecks
 ```
 
 ## Requirements
@@ -81,7 +88,7 @@ See `docs/SECURITY_IP_ZONE.md` for the seal/unseal/rotate workflow.
 ## Tests & lint
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest -q        # 27 tests
+cd backend && .venv/Scripts/python -m pytest -q        # 39 tests
 cd backend && .venv/Scripts/python -m ruff check app tools tests
 ```
 
@@ -127,6 +134,39 @@ Inbound integration auth: header `X-API-Key` (env `DT_INTEGRATION_API_KEY`,
 default `jam-dt-dev-key`). Frontend needs a build (`npm run build`) for the
 FastAPI `/app/` mount; `npm run dev` serves it with hot reload at `:5173/app/`.
 
+### Product quality control & improvement (dashboard focus)
+
+The landing page is the **quality cockpit**. History is synthetic: 90 days of 12-hour
+lots over all 35 grades (campaigns, grade transitions, drift, catalyst shifts,
+excursions, and an improvement trend).
+
+| Area | Endpoints (`/api/v1/qc/...`) | UI view |
+|------|------------------------------|---------|
+| FPY, prime/downgrade/off-spec tonnage, COPQ (USD + IRR), Cpk, live-lot projection, grade heat-map | `overview` | کاکپیت کیفیت |
+| Individuals control charts (CL, ±3σ̂, USL/LSL, Western-Electric rules) | `control-chart` | کارت‌های کنترل (SPC) |
+| Lots, LIMS results, disposition (release / blend / reprocess / hold) | `lots`, `PUT lots/{id}/disposition` | لات‌ها و ترخیص کیفی |
+| NCR / CAPA register (seeded + auto-raised from the live twin) | `ncr`, `PATCH ncr/{id}`, `scan` | عدم انطباق و CAPA |
+| Pareto of causes, KPI board vs targets, ranked actions with est. saving, twin-vs-LIMS accuracy | `pareto`, `improvement`, `lab-correlation` | برنامه بهبود کیفیت |
+
+### TRL-5 validation (technology readiness)
+
+`docs/TRL_ASSESSMENT.md` is **generated** from `docs/validation/validation_report.json`.
+The harness validates the twin in an emulated industrial environment — OPC UA DCS
+(Basic256Sha256 / SignAndEncrypt) fed by a "true plant" with kinetic/heat-transfer
+mismatch, LIMS noise, faults and outages:
+
+```bash
+make validate          # full run (~6 min) -> docs/validation + artifacts
+make validate-quick    # reduced samples
+make trl-doc           # regenerate docs/TRL_ASSESSMENT.md
+python -m app.ingestion.dcs_emulator --port 4850   # standalone emulated DCS (--host --filler --secure)
+```
+
+The dashboard shows the computed level (sidebar *سامانه ← سطح آمادگی فناوری*) and can
+re-run the harness. Shadow-mode ingestion inside the app: set
+`DT_INGEST_OPCUA_ENDPOINT` (compose already does). TRL 6 needs real DCS/LIMS data —
+see the roadmap in the TRL document.
+
 Not in scope for this reference build: FMU/FMI export, MLflow registry, Kafka,
-TimescaleDB, Active Directory, real OPC UA / MQTT ingestion — all external
+TimescaleDB, Active Directory, MQTT ingestion and a connection to the real DCS — all external
 integration points in `docs/ARCHITECTURE.md`.
