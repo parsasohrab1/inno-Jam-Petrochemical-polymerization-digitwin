@@ -95,6 +95,7 @@ def optimize_setpoints(
     frozen: dict[str, float] | None = None,
     multistart: int = 6,
     maxiter: int = 120,
+    corrector=None,
 ) -> OptimizationResult:
     mvs = unit.manipulated
     base = {**unit.default_setpoints(), **(baseline_setpoints or {})}
@@ -107,8 +108,10 @@ def optimize_setpoints(
     span = np.maximum(hi - lo, 1e-9)
     u0 = np.array([float(np.clip(base[k], unit.mv(k).lo, unit.mv(k).hi)) for k in free_keys])
 
-    _, base_q = steady_state(unit, base)
+    base_state, base_q = steady_state(unit, base)
     base_q_d = base_q.as_dict()
+    if corrector is not None:
+        base_q_d = corrector(base, base_state, base_q_d)
     base_margin = economic_margin(unit, base, base_q_d)
     econ_scale = max(abs(base_margin), 1.0)
 
@@ -122,7 +125,10 @@ def optimize_setpoints(
     def _quality(x: np.ndarray, fast: bool = True):
         sp = unpack(x)
         state, q = steady_state(unit, sp, fast=fast)
-        return sp, state, q.as_dict()
+        qd = q.as_dict()
+        if corrector is not None:
+            qd = corrector(sp, state, qd)
+        return sp, state, qd
 
     def objective(x: np.ndarray, fast: bool = True) -> float:
         sp, state, qd = _quality(x, fast)
@@ -168,8 +174,10 @@ def optimize_setpoints(
 
     best_iter = n_random
     opt_sp = unpack(np.clip(best_x, lo, hi))
-    _, opt_q = steady_state(unit, opt_sp)
+    opt_state, opt_q = steady_state(unit, opt_sp)
     opt_q_d = opt_q.as_dict()
+    if corrector is not None:
+        opt_q_d = corrector(opt_sp, opt_state, opt_q_d)
     opt_margin = economic_margin(unit, opt_sp, opt_q_d)
 
     within_spec = bool(

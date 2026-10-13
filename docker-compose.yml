@@ -1,13 +1,41 @@
 # Process Digital Twin - local / demo stack.
-# Production would add TimescaleDB, Kafka, an OPC UA gateway and Keycloak; this
-# compose file runs the twin + dashboard self-contained (SQLite, in-proc sim).
+# Production would add TimescaleDB, Kafka and Keycloak and point the ingestion
+# service at the real DCS gateway (Purdue level 3.5); this file runs the twin, the
+# dashboard and an *emulated DCS* (OPC UA server) self-contained.
+#
+#   docker compose up --build -d
+#   -> dashboard  http://localhost:8080
+#   -> API / docs http://localhost:8000/docs
+#   -> TRL view   dashboard > سامانه > سطح آمادگی فناوری (TRL)
 
 services:
+  dcs-emulator:
+    # OPC UA server fed by a "true plant" whose kinetics differ from the twin's model.
+    # Replace with the real DCS/OPC UA gateway endpoint for the TRL-6 shadow phase.
+    build: ./backend
+    command: ["python", "-W", "ignore", "-m", "app.ingestion.dcs_emulator",
+              "--port", "4850", "--host", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import socket; socket.create_connection(('127.0.0.1', 4850), 2).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
   backend:
     build: ./backend
+    depends_on:
+      dcs-emulator:
+        condition: service_healthy
     environment:
       DT_ENVIRONMENT: docker
       DT_SIMULATOR_ENABLED: "true"
+      # Shadow-mode ingestion: validate + alarm on the DCS feed (never writes set-points).
+      DT_INGEST_OPCUA_ENDPOINT: opc.tcp://dcs-emulator:4850/jam/dcs/
+      # Validation evidence shown in the TRL view (read-only mount).
+      DT_EVIDENCE_DIR: /app/evidence
       # Protected IP zone (JAM-DT-001): supply the key to enable the
       # grade-transition optimizer. Leave unset to run with it disabled.
       DT_IPVAULT_KEY: ${DT_IPVAULT_KEY:-}
@@ -15,16 +43,29 @@ services:
     volumes:
       - dt_data:/app/data
       - dt_artifacts:/app/artifacts
+      - ./docs/validation:/app/evidence:ro
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
 
   frontend:
     build: ./frontend
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
 volumes:

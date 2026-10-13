@@ -174,6 +174,20 @@ class UnitTwin:
                 "trajectory": pred["trajectory"],
             }
 
+    def corrector(self):
+        """Hybrid (LIMS-calibrated) correction as a callable for the optimisers:
+        (setpoints, reactor_state, quality_dict) -> corrected quality_dict."""
+        unit, hybrid = self.unit, self.hybrid
+
+        def _apply(sp: dict, state, qd: dict) -> dict:
+            row = _feature_row(unit, sp, state.M)
+            out = hybrid.apply(row, {"mi": qd["mi"], "density": qd["density"]})
+            return {**qd, "mi": float(out["mi"]), "density": float(out["density"])}
+        return _apply
+
+    def lab_samples(self) -> int:
+        return max((c.status["n_samples"] for c in self.hybrid.correctors.values()), default=0)
+
     def set_setpoints(self, changes: dict[str, float]) -> dict[str, float]:
         with self._lock:
             for k, v in changes.items():

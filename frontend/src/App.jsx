@@ -15,6 +15,7 @@ import {
 import { Benchmark, DataCatalog, Integrations } from "./views/system.jsx";
 import { GradeCatalog, QualityOptimization } from "./views/quality.jsx";
 import { ImprovementView, LotsView, NcrView, QualityCockpit, SpcView } from "./views/qc.jsx";
+import { TrlView } from "./views/trl.jsx";
 
 const TREND_LEN = 120;
 
@@ -63,6 +64,7 @@ const NAV = [
       ["integrations", "یکپارچه‌سازی ERP/BPMS", "🔗"],
       ["data", "داده و مدل‌ها", "❒"],
       ["benchmark", "بنچمارک بین‌المللی", "◱"],
+      ["trl", "سطح آمادگی فناوری (TRL)", "▲"],
     ],
   },
 ];
@@ -75,6 +77,7 @@ export default function App() {
   const [focus, setFocus] = useState(null);
   const [health, setHealth] = useState(null);
   const [notifCount, setNotifCount] = useState(0);
+  const [trlLevel, setTrlLevel] = useState(null);
   const [alertBump, setAlertBump] = useState(0);
 
   const snaps = useRef({});
@@ -85,6 +88,7 @@ export default function App() {
     api.health().then(setHealth).catch(() => {});
     api.units().then((u) => { setUnits(u); setUnit((c) => c ?? u[0]?.key); });
     api.notifications().then((n) => setNotifCount(n.summary?.total_active || 0)).catch(() => {});
+    api.trl().then((t) => setTrlLevel(t.current_trl)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -159,6 +163,10 @@ export default function App() {
           <span className={`pill ${sev === "ok" ? "good" : sev === "info" ? "warn" : "crit"}`}>
             {sev === "ok" ? "فرآیند نرمال" : `ناهنجاری: ${sev}`}
           </span>
+          {trlLevel != null && (
+            <span className={`pill ${trlLevel >= 5 ? "good" : "warn"}`} style={{ cursor: "pointer" }}
+              title="سطح آمادگی فناوری" onClick={() => go("trl")}>TRL {trlLevel}</span>
+          )}
           <span className={`pill ${health?.simulator_running ? "good" : "warn"}`}>
             {health?.simulator_running ? "داده زنده" : "بدون داده"}
           </span>
@@ -202,6 +210,7 @@ export default function App() {
         {view === "integrations" && <Integrations {...props} />}
         {view === "data" && <DataCatalog {...props} />}
         {view === "benchmark" && <Benchmark {...props} />}
+        {view === "trl" && <TrlView {...props} />}
 
         <footer className="small muted" style={{ marginTop: 24, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
           پلتفرم دوقلوی دیجیتال پتروشیمی جم · همه قابلیت‌ها از طریق داشبورد و

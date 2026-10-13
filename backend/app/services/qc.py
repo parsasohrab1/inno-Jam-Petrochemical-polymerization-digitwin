@@ -20,7 +20,6 @@ adopted). The live twin supplies the current-lot projection.
 """
 from __future__ import annotations
 
-import math
 import random
 import statistics as st
 from datetime import datetime, timedelta, timezone
@@ -248,10 +247,10 @@ store = QCStore()
 #  Analytics                                                                   #
 # --------------------------------------------------------------------------- #
 def _fpy(lots: list[dict]) -> dict:
-    tot = sum(l["tonnes"] for l in lots) or 1e-9
+    tot = sum(lot["tonnes"] for lot in lots) or 1e-9
     by = {"prime": 0.0, "downgrade": 0.0, "offspec": 0.0}
-    for l in lots:
-        by[l["status"]] += l["tonnes"]
+    for lot in lots:
+        by[lot["status"]] += lot["tonnes"]
     return {
         "lots": len(lots), "tonnes": round(tot, 1),
         "prime_t": round(by["prime"], 1), "downgrade_t": round(by["downgrade"], 1),
@@ -264,9 +263,9 @@ def _fpy(lots: list[dict]) -> dict:
 
 def _copq(lots: list[dict]) -> dict:
     usd = 0.0
-    for l in lots:
-        loss = {"prime": 0.0, "downgrade": DOWNGRADE_DISCOUNT, "offspec": OFFSPEC_LOSS}[l["status"]]
-        usd += loss * l["price_usd_t"] * l["tonnes"]
+    for lot in lots:
+        loss = {"prime": 0.0, "downgrade": DOWNGRADE_DISCOUNT, "offspec": OFFSPEC_LOSS}[lot["status"]]
+        usd += loss * lot["price_usd_t"] * lot["tonnes"]
     return {"usd": round(usd, 0), "irr": round(usd * FX_USD_IRR, 0)}
 
 
@@ -281,8 +280,8 @@ def _cap(vals: list[float], target: float, tol: float) -> dict:
 
 def overview(unit: str | None = None) -> dict:
     last30 = store.select(unit, days=30)
-    first30 = [l for l in store.select(unit) if
-               l["end_ts"] <= (datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS - 30)).isoformat()]
+    first30 = [lot for lot in store.select(unit) if
+               lot["end_ts"] <= (datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS - 30)).isoformat()]
     cur, base = _fpy(last30), _fpy(first30)
     cur_c, base_c = _copq(last30), _copq(first30)
     # weekly FPY trend (13 weeks)
@@ -290,13 +289,13 @@ def overview(unit: str | None = None) -> dict:
     now = datetime.now(timezone.utc)
     for w in range(12, -1, -1):
         a, b = now - timedelta(days=7 * (w + 1)), now - timedelta(days=7 * w)
-        lots = [l for l in store.select(unit) if a.isoformat() < l["end_ts"] <= b.isoformat()]
+        lots = [lot for lot in store.select(unit) if a.isoformat() < lot["end_ts"] <= b.isoformat()]
         f = _fpy(lots)
         weeks.append({"week": f"هفته {13 - w}", "fpy_pct": f["fpy_pct"],
                       "offspec_pct": f["offspec_pct"], "downgrade_pct": f["downgrade_pct"],
                       "copq_usd": _copq(lots)["usd"]})
     # Cpk — mean over grades produced in the last 30 days (same basis as the grade matrix)
-    active = {l["grade"] for l in last30}
+    active = {lot["grade"] for lot in last30}
     cpks = [r["cpk"] for r in grade_matrix(unit) if r["grade"] in active and r.get("cpk") is not None]
     cpk_now = round(st.fmean(cpks), 2) if cpks else 0.0
     with session_scope() as s:
@@ -335,8 +334,8 @@ def grade_matrix(unit: str | None = None) -> list[dict]:
             f = _fpy(ls)
             recent = ls[-10:]                      # current state of the process
             f_recent = _fpy(recent)
-            cm = _cap([l["mfr_lab"] for l in recent], g.target_mi, g.mi_tol)
-            cd = _cap([l["density_lab"] for l in recent], g.target_density, g.density_tol)
+            cm = _cap([lot["mfr_lab"] for lot in recent], g.target_mi, g.mi_tol)
+            cd = _cap([lot["density_lab"] for lot in recent], g.target_density, g.density_tol)
             cpk = min([c for c in (cm["cpk"], cd["cpk"]) if c is not None], default=None)
             status = ("green" if f_recent["fpy_pct"] >= FPY_TARGET and (cpk or 0) >= CPK_TARGET
                       else "orange" if f_recent["fpy_pct"] >= 90 and (cpk or 0) >= 1.0 else "red")
@@ -381,15 +380,15 @@ def control_chart(unit: str, grade: str, metric: str = "mfr", n: int = 40) -> di
     key = "mfr_lab" if metric == "mfr" else "density_lab"
     tgt = lots[0]["mfr_target" if metric == "mfr" else "density_target"]
     tol = lots[0]["mfr_tol" if metric == "mfr" else "density_tol"]
-    vals = [l[key] for l in lots]
+    vals = [lot[key] for lot in lots]
     cl = st.fmean(vals)
     mr = [abs(vals[i] - vals[i - 1]) for i in range(1, len(vals))]
     sigma = (st.fmean(mr) / 1.128) if mr else 0.0
     flags = _we_rules(vals, cl, sigma)
     pts = []
-    for i, l in enumerate(lots):
-        pts.append({"i": i + 1, "lot": l["id"], "t": l["end_ts"][5:16].replace("T", " "),
-                    "value": round(vals[i], 4), "status": l["status"],
+    for i, lot in enumerate(lots):
+        pts.append({"i": i + 1, "lot": lot["id"], "t": lot["end_ts"][5:16].replace("T", " "),
+                    "value": round(vals[i], 4), "status": lot["status"],
                     "rules": flags.get(i, [])})
     cap = _cap(vals, tgt, tol)
     return {
@@ -406,16 +405,16 @@ def control_chart(unit: str, grade: str, metric: str = "mfr", n: int = 40) -> di
 
 
 def pareto(unit: str | None = None, days: int = 90) -> dict:
-    bad = [l for l in store.select(unit, days=days) if l["status"] != "prime"]
+    bad = [lot for lot in store.select(unit, days=days) if lot["status"] != "prime"]
     by: dict[str, dict] = {}
-    for l in bad:
-        k = l["cause"] or "unknown"
+    for lot in bad:
+        k = lot["cause"] or "unknown"
         d = by.setdefault(k, {"cause": k, "cause_fa": CAUSES.get(k, "نامشخص"), "lots": 0,
                               "tonnes": 0.0, "copq_usd": 0.0, "offspec_lots": 0})
         d["lots"] += 1
-        d["tonnes"] += l["tonnes"]
-        d["copq_usd"] += _copq([l])["usd"]
-        d["offspec_lots"] += 1 if l["status"] == "offspec" else 0
+        d["tonnes"] += lot["tonnes"]
+        d["copq_usd"] += _copq([lot])["usd"]
+        d["offspec_lots"] += 1 if lot["status"] == "offspec" else 0
     rows = sorted(by.values(), key=lambda r: -r["copq_usd"])
     tot = sum(r["copq_usd"] for r in rows) or 1e-9
     cum = 0.0
@@ -469,8 +468,8 @@ def lab_correlation(unit: str | None = None, n: int = 60) -> dict:
     lots = store.select(unit)[-n:]
     if not lots:
         return {"points": []}
-    pts = [{"lot": l["id"], "grade": l["grade"], "mfr_lab": l["mfr_lab"], "mfr_pred": l["mfr_pred"],
-            "den_lab": l["density_lab"], "den_pred": l["density_pred"]} for l in lots]
+    pts = [{"lot": lot["id"], "grade": lot["grade"], "mfr_lab": lot["mfr_lab"], "mfr_pred": lot["mfr_pred"],
+            "den_lab": lot["density_lab"], "den_pred": lot["density_pred"]} for lot in lots]
     mape_m = st.fmean(abs(p["mfr_pred"] - p["mfr_lab"]) / max(p["mfr_lab"], 1e-6) for p in pts)
     mape_d = st.fmean(abs(p["den_pred"] - p["den_lab"]) / p["den_lab"] for p in pts)
     bias_m = st.fmean((p["mfr_pred"] - p["mfr_lab"]) / max(p["mfr_lab"], 1e-6) for p in pts)
@@ -485,11 +484,11 @@ def lab_correlation(unit: str | None = None, n: int = 60) -> dict:
 # --------------------------------------------------------------------------- #
 def list_lots(unit=None, grade=None, status=None, days=30, limit=60) -> list[dict]:
     rows = store.select(unit, grade, days, status)[-limit:]
-    return [store._view(l) for l in reversed(rows)]
+    return [store._view(lot) for lot in reversed(rows)]
 
 
 def set_disposition(lot_id: str, disposition: str, by: str, note: str | None) -> dict:
-    lot = next((l for l in store.lots if l["id"] == lot_id), None)
+    lot = next((lot for lot in store.lots if lot["id"] == lot_id), None)
     if lot is None:
         raise KeyError(lot_id)
     if disposition not in DISP_FA:
@@ -520,28 +519,28 @@ def seed_ncrs() -> None:
     rng = random.Random(77)
     now = datetime.now(timezone.utc)
     rows = []
-    for l in store.lots:
-        if l["status"] == "prime" or (l["status"] == "downgrade" and max(l["z_mfr"], l["z_density"]) < 1.3):
+    for lot in store.lots:
+        if lot["status"] == "prime" or (lot["status"] == "downgrade" and max(lot["z_mfr"], lot["z_density"]) < 1.3):
             continue
-        cause = l["cause"] or "lab_error"
-        age_days = (now - datetime.fromisoformat(l["end_ts"])).days
+        cause = lot["cause"] or "lab_error"
+        age_days = (now - datetime.fromisoformat(lot["end_ts"])).days
         closed = age_days > 6 or rng.random() < 0.15
         act = CAUSE_ACTION.get(cause, ("بررسی", ""))
         rows.append(NonConformance(
-            signature=f"lot:{l['id']}", ts=datetime.fromisoformat(l["end_ts"]),
-            unit=l["unit"], grade=l["grade"], lot_id=l["id"],
-            ntype="offspec_lot" if l["status"] == "offspec" else "downgrade_lot",
-            severity="critical" if l["status"] == "offspec" else "warning",
-            title=f"{STATUS_FA[l['status']]}: لات {l['id']} ({l['grade']})",
-            description="؛ ".join(l["reasons"]) or "انحراف از مشخصات",
+            signature=f"lot:{lot['id']}", ts=datetime.fromisoformat(lot["end_ts"]),
+            unit=lot["unit"], grade=lot["grade"], lot_id=lot["id"],
+            ntype="offspec_lot" if lot["status"] == "offspec" else "downgrade_lot",
+            severity="critical" if lot["status"] == "offspec" else "warning",
+            title=f"{STATUS_FA[lot['status']]}: لات {lot['id']} ({lot['grade']})",
+            description="؛ ".join(lot["reasons"]) or "انحراف از مشخصات",
             root_cause=[{"factor": CAUSES.get(cause, cause), "share": 0.6,
                          "detail": "تحلیل خودکار بر مبنای الگوی انحراف MFR/دانسیته"},
                         {"factor": "تغییرپذیری فرایند", "share": 0.4,
                          "detail": "اثر نوسان طبیعی؛ Cpk پایین‌تر از هدف"}],
             actions=[{"text": act[0], "detail": act[1], "done": closed}],
             status="closed" if closed else rng.choice(["open", "investigating"]),
-            owner_role="production_manager" if l["status"] == "offspec" else "operator",
-            closed_ts=(datetime.fromisoformat(l["end_ts"]) + timedelta(days=rng.randint(1, 4)))
+            owner_role="production_manager" if lot["status"] == "offspec" else "operator",
+            closed_ts=(datetime.fromisoformat(lot["end_ts"]) + timedelta(days=rng.randint(1, 4)))
             if closed else None,
             closure_note=("اقدام اصلاحی انجام و اثربخشی تایید شد" if closed else None),
         ))

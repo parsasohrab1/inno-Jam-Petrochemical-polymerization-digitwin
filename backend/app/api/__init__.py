@@ -16,6 +16,7 @@ from app.api import (
     quality,
     scenarios,
     transition,
+    trl,
     whatif,
 )
 
@@ -35,5 +36,6 @@ api_router.include_router(intelligence.router, tags=["process intelligence"])
 api_router.include_router(business.router, tags=["business (notifications / sales / market)"])
 api_router.include_router(integrations_api.router, tags=["integrations (ERP / BPMS)"])
 api_router.include_router(benchmark.router, tags=["benchmark"])
+api_router.include_router(trl.router, tags=["TRL / validation / ingestion"])
 
 __all__ = ["api_router"]

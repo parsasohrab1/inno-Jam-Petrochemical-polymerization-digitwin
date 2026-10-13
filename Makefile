@@ -6,7 +6,7 @@ else
   PY := backend/.venv/bin/python
 endif
 
-.PHONY: help setup backend-setup frontend-setup dev-backend dev-frontend test lint seal unseal ip-status docker-up docker-down
+.PHONY: validate validate-quick trl-doc help setup backend-setup frontend-setup dev-backend dev-frontend test lint seal unseal ip-status docker-up docker-down
 
 help: ## show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -47,3 +47,12 @@ docker-up: ## build & run the full stack (dashboard on :8080)
 
 docker-down: ## stop the stack
 	docker compose down
+
+validate: ## TRL-5 validation harness, full run (~15 min) -> docs/validation + artifacts
+	cd backend && .venv/Scripts/python.exe -W ignore -m app.validation.run --evidence
+
+validate-quick: ## TRL-5 validation harness, reduced samples (~6 min)
+	cd backend && .venv/Scripts/python.exe -W ignore -m app.validation.run --quick
+
+trl-doc: ## regenerate docs/TRL_ASSESSMENT.md from the validation evidence
+	cd backend && .venv/Scripts/python.exe -m app.trl --write-doc

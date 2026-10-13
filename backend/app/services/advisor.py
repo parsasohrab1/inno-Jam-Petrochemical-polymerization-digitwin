@@ -19,12 +19,15 @@ def _fa_dir(delta: float) -> str:
     return "افزایش" if delta > 0 else "کاهش"
 
 
-def cheap_setpoint_opt(unit, grade, setpoints: dict):
+def cheap_setpoint_opt(unit, grade, setpoints: dict, corrector=None, n_lab: int = 0):
     """Fast (2-start) setpoint optimum, memoised ~25 s — used by the advisor,
-    the RTO overview and the monitoring rollup so they stay interactive."""
-    key = f"opt:{unit.key}:{grade.key}:" + ":".join(f"{k}={round(v, 4)}" for k, v in sorted(setpoints.items()))
+    the RTO overview and the monitoring rollup so they stay interactive.
+    ``corrector`` is the LIMS-calibrated hybrid correction (see UnitTwin.corrector)."""
+    key = (f"opt:{unit.key}:{grade.key}:{n_lab}:"
+           + ":".join(f"{k}={round(v, 4)}" for k, v in sorted(setpoints.items())))
     return cached(key, 25.0, lambda: optimize_setpoints(
-        unit, grade, baseline_setpoints=setpoints, multistart=2, maxiter=50))
+        unit, grade, baseline_setpoints=setpoints, multistart=2, maxiter=50,
+        corrector=corrector))
 
 
 def recommendations(unit_key: str) -> dict:
@@ -43,7 +46,7 @@ def _recommendations(unit_key: str) -> dict:
     recs: list[dict] = []
 
     # 1) quality correction via the setpoint optimiser
-    opt = cheap_setpoint_opt(unit, grade, twin.setpoints)
+    opt = cheap_setpoint_opt(unit, grade, twin.setpoints, twin.corrector(), twin.lab_samples())
     moves = []
     for mv in unit.manipulated:
         cur = twin.setpoints.get(mv.key, mv.default)

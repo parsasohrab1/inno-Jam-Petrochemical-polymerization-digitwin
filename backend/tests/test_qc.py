@@ -5,12 +5,12 @@ from app.services import qc
 
 
 def test_history_covers_every_grade():
-    produced = {l["grade"] for l in qc.store.lots}
+    produced = {x["grade"] for x in qc.store.lots}
     expected = {g.key for u in UNITS.values() for g in u.grades}
     # every grade of the catalogue has a spec sheet; almost all were campaigned in 90 d
     assert expected <= set(grades.SHEETS)
     assert len(produced) >= len(expected) - 4
-    assert {l["status"] for l in qc.store.lots} == {"prime", "downgrade", "offspec"}
+    assert {x["status"] for x in qc.store.lots} == {"prime", "downgrade", "offspec"}
 
 
 def test_quality_improves_over_history():
@@ -59,7 +59,8 @@ def test_ncr_lifecycle(client):
                                             "title_fa": "آزمون عدم انطباق", "severity": "critical"})
     assert r.status_code == 200
     nid = r.json()["id"]
-    assert client.patch(f"/api/v1/qc/ncr/{nid}", json={"status": "investigating"}).json()["status"] == "investigating"
+    inv = client.patch(f"/api/v1/qc/ncr/{nid}", json={"status": "investigating"}).json()
+    assert inv["status"] == "investigating"
     closed = client.patch(f"/api/v1/qc/ncr/{nid}", json={"status": "closed", "note": "ok"}).json()
     assert closed["status"] == "closed" and closed["closure_note"] == "ok"
     assert client.patch("/api/v1/qc/ncr/999999", json={"status": "closed"}).status_code == 404

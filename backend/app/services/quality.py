@@ -230,10 +230,10 @@ def optimize_for_grade(unit_key: str, grade_key: str) -> dict:
     twin = engine.get(unit_key)
 
     opt = cached(
-        f"qopt:{unit_key}:{grade_key}", 30.0,
+        f"qopt:{unit_key}:{grade_key}:{twin.lab_samples()}", 30.0,
         lambda: optimize_setpoints(unit, grade, baseline_setpoints=twin.setpoints,
                                    weights={"move": 0.0, "econ": 0.0},
-                                   multistart=4, maxiter=90))
+                                   multistart=4, maxiter=90, corrector=twin.corrector()))
     before = _compliance_from_quality(sheet, _live_quality(unit_key))
 
     pq = opt.predicted_quality

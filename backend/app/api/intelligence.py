@@ -80,7 +80,7 @@ def rto_overview(unit: str) -> dict:
     twin = _twin_or_404(unit)
     unit_obj = UNITS[unit]
     grade = unit_obj.grades_by_key[twin.active_grade]
-    opt = cheap_setpoint_opt(unit_obj, grade, twin.setpoints)
+    opt = cheap_setpoint_opt(unit_obj, grade, twin.setpoints, twin.corrector(), twin.lab_samples())
     moves = []
     for mv in unit_obj.manipulated:
         cur = twin.setpoints.get(mv.key, mv.default)
@@ -182,7 +182,8 @@ def apply_recommendation(unit: str, req: ApplyRecommendationRequest) -> dict:
         return {"applied": True, "setpoints": twin.setpoints}
     if kind == "run_optimizer":
         grade = twin.unit.grades_by_key[twin.active_grade]
-        res = optimize_setpoints(twin.unit, grade, baseline_setpoints=twin.setpoints)
+        res = optimize_setpoints(twin.unit, grade, baseline_setpoints=twin.setpoints,
+                                 corrector=twin.corrector())
         return {"applied": False, "optimizer": res.as_dict()}
     if kind == "run_multiobjective":
         grade = twin.unit.grades_by_key[twin.active_grade]

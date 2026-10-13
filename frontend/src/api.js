@@ -47,6 +47,12 @@ export const api = {
   transitionOptimize: (unit, to_grade, from_grade, window_min, apply = false) =>
     post("/transition/optimize", { unit, to_grade, from_grade, window_min, apply }),
 
+  // --- TRL / validation / ingestion --------------------------
+  trl: () => j("/trl"),
+  trlValidate: (quick = true) => post(`/trl/validate?quick=${quick}`),
+  trlValidateStatus: () => j("/trl/validate/status"),
+  ingestionStatus: () => j("/ingestion/status"),
+
   // --- quality control & improvement ---------------------------
   qcOverview: (u) => j(`/qc/overview${u ? `?unit=${u}` : ""}`),
   qcControlChart: (u, grade, metric = "mfr", n = 40) =>

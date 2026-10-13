@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     default_horizon_min: int = 60
     max_horizon_min: int = 240
 
+    # OPC UA ingestion (shadow mode). Unset = disabled.
+    ingest_opcua_endpoint: str | None = None
+    ingest_period_s: float = 1.0
+    ingest_security: str | None = None   # "Basic256Sha256,SignAndEncrypt,cert,key,server_cert"
+
     # CORS
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:4173"]
 

@@ -36,7 +36,6 @@ from asyncua import Server, ua
 
 from app.models.mechanistic import (
     C_TO_K,
-    ReactorState,
     _quality_from_state,
     normalize_setpoints,
     simulate,
@@ -148,16 +147,19 @@ class DcsEmulator:
 
     def __init__(self, port: int | None = None, units: tuple[str, ...] | list[str] | None = None,
                  n_filler: int = 0, tick_s: float = 1.0, mismatch: dict | None = None,
+                 filler_offset: int = 0, host: str = "127.0.0.1",
                  secure: bool = False, cert_dir: Path | None = None, seed: int = 7,
                  plant_dt_s: float | None = None) -> None:
         self.port = port or free_port()
-        self.unit_keys = list(units or UNITS)
+        self.unit_keys = list(UNITS if units is None else units)
         self.n_filler = n_filler
+        self.filler_offset = filler_offset
         self.tick_s = tick_s
         self.plant_dt_s = plant_dt_s if plant_dt_s is not None else tick_s
         self.secure = secure
         self.cert_dir = Path(cert_dir) if cert_dir else None
-        self.plants = {u: TruePlant(u, mismatch, seed=seed + i) for i, u in enumerate(self.unit_keys)}
+        self.plants = {u: TruePlant(u, mismatch, seed=seed + i)
+                       for i, u in enumerate(self.unit_keys)}
         self.server: Server | None = None
         self.idx = 0
         self._task: asyncio.Task | None = None
@@ -166,7 +168,9 @@ class DcsEmulator:
         self.faults: dict[tuple[str, str], dict] = {}   # (unit, tag) -> {mode, until, ...}
         self.ticks = 0
         self.tick_durations: list[float] = []
-        self.endpoint = f"opc.tcp://127.0.0.1:{self.port}/jam/dcs/"
+        self.bind_host = host
+        client_host = "127.0.0.1" if host == "0.0.0.0" else host
+        self.endpoint = f"opc.tcp://{client_host}:{self.port}/jam/dcs/"
 
     # ---- address-space helpers --------------------------------------------
     @staticmethod
@@ -176,8 +180,9 @@ class DcsEmulator:
     async def start(self) -> None:
         srv = Server()
         await srv.init()
-        srv.set_endpoint(self.endpoint)
+        srv.set_endpoint(f"opc.tcp://{self.bind_host}:{self.port}/jam/dcs/")
         srv.set_server_name("Jam DCS Emulator")
+        srv.set_application_uri("urn:jam:dcs:server")
         if self.secure:
             assert self.cert_dir is not None
             from asyncua.crypto.cert_gen import setup_self_signed_certificate
@@ -213,11 +218,16 @@ class DcsEmulator:
                 self._sp_nodes[unit][mv.key] = nid
                 self._nodes[f"{unit}.sp_{mv.key}"] = nid
         if self.n_filler:
+            # many small folders: attaching thousands of children to one parent makes
+            # asyncua's address-space build quadratic
             ffolder = await objects.add_folder(self.idx, "FILL")
-            for i in range(self.n_filler):
-                nid = ua.NodeId(f"FILL.{i}", self.idx)
-                await ffolder.add_variable(nid, f"t{i}", 0.0, ua.VariantType.Double)
-                self._nodes[f"FILL.{i}"] = nid
+            for k in range(0, self.n_filler, 100):
+                sub = await ffolder.add_folder(self.idx, f"G{k // 100}")
+                for i in range(k, min(k + 100, self.n_filler)):
+                    gi = self.filler_offset + i
+                    nid = ua.NodeId(f"FILL.{gi}", self.idx)
+                    await sub.add_variable(nid, f"t{gi}", 0.0, ua.VariantType.Double)
+                    self._nodes[f"FILL.{gi}"] = nid
         await srv.start()
         self.server = srv
         self._task = asyncio.create_task(self._loop(), name="dcs-emulator")
@@ -301,7 +311,8 @@ class DcsEmulator:
             for i in range(self.n_filler):
                 dv = ua.DataValue(ua.Variant(base + i * 0.01 + random.random() * 1e-3,
                                              ua.VariantType.Double), SourceTimestamp=now_utc)
-                await iserver.write_attribute_value(self._nodes[f"FILL.{i}"], dv)
+                nid = self._nodes[f"FILL.{self.filler_offset + i}"]
+                await iserver.write_attribute_value(nid, dv)
         self.ticks += 1
 
     def _advance_plants(self) -> None:
@@ -335,7 +346,9 @@ class DcsEmulator:
 
 # --------------------------------------------------------------------------- #
 async def _amain(args) -> None:
-    emu = DcsEmulator(port=args.port, n_filler=args.filler, secure=args.secure,
+    units = [u for u in args.units.split(",") if u] if args.units is not None else None
+    emu = DcsEmulator(port=args.port, units=units, n_filler=args.filler, host=args.host,
+                      filler_offset=args.filler_offset, secure=args.secure,
                       cert_dir=Path(args.cert_dir) if args.cert_dir else None)
     await emu.start()
     print(f"DCS emulator listening on {emu.endpoint} "
@@ -350,7 +363,10 @@ async def _amain(args) -> None:
 def main() -> None:  # pragma: no cover - CLI
     ap = argparse.ArgumentParser(description="Jam DCS emulator (OPC UA)")
     ap.add_argument("--port", type=int, default=4850)
+    ap.add_argument("--host", default="127.0.0.1", help="bind address (0.0.0.0 in containers)")
     ap.add_argument("--filler", type=int, default=0, help="extra nodes for load tests")
+    ap.add_argument("--filler-offset", type=int, default=0, help="first filler tag index")
+    ap.add_argument("--units", default=None, help="comma list of units hosted ('' = none)")
     ap.add_argument("--secure", action="store_true")
     ap.add_argument("--cert-dir", default="certs")
     asyncio.run(_amain(ap.parse_args()))

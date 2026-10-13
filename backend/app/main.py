@@ -30,18 +30,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine.build()
     record_audit("system", "startup", {"version": __version__, "units": list(engine.twins)})
     with contextlib.suppress(Exception):
+        from app.services import qc
         from app.services.commercial import commercial
         from app.services.notifications import notifications
-        from app.services import qc
         qc.seed_ncrs()
         commercial.update_from_plant()
         notifications.scan()
         qc.scan_live()
     if settings.simulator_enabled:
         simulator.start()
+    with contextlib.suppress(Exception):
+        from app.services import ingest_runtime
+        await ingest_runtime.start()
     try:
         yield
     finally:
+        with contextlib.suppress(Exception):
+            from app.services import ingest_runtime
+            await ingest_runtime.stop()
         with contextlib.suppress(Exception):
             await simulator.stop()
         record_audit("system", "shutdown", {})

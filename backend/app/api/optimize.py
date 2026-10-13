@@ -35,7 +35,8 @@ def optimize(req: OptimizeRequest) -> dict:
         frozen = {k: twin.setpoints[k] for k in req.freeze if k in twin.setpoints}
 
     result = optimize_setpoints(unit, grade, baseline_setpoints=twin.setpoints,
-                                weights=req.weights, frozen=frozen)
+                                weights=req.weights, frozen=frozen,
+                                corrector=twin.corrector())
 
     applied = False
     if req.apply and result.within_spec:
