@@ -1,0 +1,16 @@
+[project]
+name = "jam-twin"
+version = "0.1.0"
+description = "Jam polymerization digital twin - TRL 4 components"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "scikit-learn"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

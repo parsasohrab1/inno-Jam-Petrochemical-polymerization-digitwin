@@ -500,3 +500,9 @@ with ThreadPoolExecutor(max_workers=3) as executor:
 ---
 
 **End of document**.
+
+---
+
+## Implementation status (TRL 4 scaffold)
+
+Branch `trl4-scaffold` adds `src/jam_twin/` (data validation, kinetic model, PLS virtual sensor, residual learning, set-point optimisation, anomaly alerts), `tests/` (7 tests), CI and [`docs/TRL.md`](docs/TRL.md) with the evidence and the limits. Run: `pip install -e ".[dev]" && pytest`.
