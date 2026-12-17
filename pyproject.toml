@@ -1,16 +1,17 @@
 [project]
 name = "jam-twin"
 version = "0.1.0"
-description = "Jam polymerization digital twin - TRL 4 components"
+description = "Jam polymerization digital twin — soft sensors and kinetic components"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "scikit-learn"]
+dependencies = ["numpy", "scipy", "scikit-learn", "pandas", "xlrd"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+benchmark = ["matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
