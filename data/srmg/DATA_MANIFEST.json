@@ -1,0 +1,9 @@
+{
+  "name": "SRMG industrial sequential-reactor multi-grade polyethylene",
+  "source": "Chung Yuan Christian University (Liu, Gao & Chen, 2013)",
+  "url": "https://wavenet.cycu.edu.tw/Resources/SRMG_Data/The%20data%20set%20for%20an%20industrial%20SRMG%20proce.xls",
+  "citation": "Liu, Y., Gao, Z. and Chen, J. (2013) Development of soft-sensors for online quality prediction of sequential-reactor-multi-grade industrial processes. Chemical Engineering Science 102, 602-612.",
+  "licence": "Academic research only; do not redistribute the downloaded file",
+  "sha256": "c3fcddb6b50c646f3157935ce37965cf58b90f492e6118a1ebbbe092748548d9",
+  "accessed": "2026-12-17"
+}

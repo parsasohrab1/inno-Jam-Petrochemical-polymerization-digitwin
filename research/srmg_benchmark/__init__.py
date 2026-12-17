@@ -1,0 +1,1 @@
+"""Public SRMG polyethylene melt-index soft-sensor benchmark (Liu, Gao & Chen, 2013 data)."""

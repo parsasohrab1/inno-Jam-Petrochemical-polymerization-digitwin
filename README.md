@@ -503,6 +503,7 @@ with ThreadPoolExecutor(max_workers=3) as executor:
 
 ---
 
-## Implementation status (TRL 4 scaffold)
+## Implementation status
 
-Branch `trl4-scaffold` adds `src/jam_twin/` (data validation, kinetic model, PLS virtual sensor, residual learning, set-point optimisation, anomaly alerts), `tests/` (7 tests), CI and [`docs/TRL.md`](docs/TRL.md) with the evidence and the limits. Run: `pip install -e ".[dev]" && pytest`.
+- **Maturity level 5 (public data):** `research/srmg_benchmark/` reproduces the polyethylene melt-index baseline study on the official SRMG data set. Run `python3 -m research.srmg_benchmark.run` after `pip install -e ".[dev]"`. See [`docs/MATURITY.md`](docs/MATURITY.md).
+- **Synthetic components:** `src/jam_twin/` (validation, kinetics, PLS virtual sensor, residual learning, optimisation, anomaly) with `tests/` and CI on synthetic data only.
